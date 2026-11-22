@@ -13,6 +13,30 @@ interface Entry {
 // Changelog entries, newest first. Keep in sync with git tags.
 const entries: Entry[] = [
   {
+    version: '0.2.25',
+    date: '2026-11-22',
+    title: 'A guard that resolves, and a settled topology',
+    status: 'released',
+    highlights: [
+      {
+        label: 'The format guard was still bypassable',
+        tone: 'gold',
+        items: [
+          'It checked the name “format:check”, but that is just a label. Redefining the label to the writing formatter kept the guard green while files were silently rewritten — the same soundness hole it was meant to close',
+          'It now resolves the alias to the actual script and checks that, so redefining it to a writing formatter fails repository sanity. Proven by making that change and watching the guard catch it',
+        ],
+      },
+      {
+        label: 'One backend instance, by decision',
+        tone: 'teal',
+        items: [
+          'The deployment topology is settled: exactly one backend instance per deployment, never two against one database. The boot-time interrupted-sweep is the correct restart policy for that topology, so the multi-instance risk is accepted rather than fixed',
+          'SQLite was reconsidered for a single-instance world and deferred to its own dedicated release — the switch is release-grade and needs a full database-gate certification',
+        ],
+      },
+    ],
+  },
+  {
     version: '0.2.24',
     date: '2026-11-21',
     title: 'Gates that check what they claim',

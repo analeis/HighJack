@@ -71,18 +71,24 @@ Website and backend deploy and scale independently.
 
 ## One instance, on purpose
 
-Run a single replica. The runtime marks every match left active by a previous
-process as `interrupted` at boot, and that statement has **no instance or lease
-scoping**: with two instances sharing one database, one instance's boot would
-mark the other instance's live matches interrupted.
+Run exactly one backend instance per deployment. This is a **settled topology
+decision** (v0.2.25), not a temporary workaround: one database is never shared
+by more than one HighJack server process.
 
-That is a known limitation rather than a supported configuration, and it is
-tracked as RSK-1 in `docs/audit/V0_2_5_PATCHWORK.md`. The same document
-records PRS-3, the per-match lock held across the database commit, which is
-correct for one instance and bounded at five seconds.
+The runtime marks every match left active by a previous process as
+`interrupted` at boot, and that statement has **no instance or lease scoping**.
+With a single instance this is exactly the desired restart policy — a fresh
+process cannot inherit a live match from a previous one, so all pre-boot
+matches are terminal. With two instances sharing one database it would be
+wrong, which is why that configuration is not supported.
 
-Until both are resolved, scale the backend by giving each instance its own
-database, or by putting a single instance behind a load balancer.
+RSK-1 in `docs/audit/V0_2_5_PATCHWORK.md` was resolved by accepting this
+topology, not by adding lease scoping. The same document records PRS-3, the
+per-match lock held across the database commit, which is correct for one
+instance and bounded at five seconds.
+
+To serve more load, put the single instance behind a load balancer or give each
+deployment its own database. Do not run two instances against one database.
 
 ## PostgreSQL
 

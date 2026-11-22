@@ -255,10 +255,30 @@ if (existsSync(workflowPath)) {
 const formatGate = validationGates.find((g) => g.name === 'format');
 if (formatGate) {
   const text = formatGate.cmd.join(' ');
-  if (!/--check\b|format:check\b/.test(text)) {
+  // Resolve a `bun run <script>` alias through the root manifest: checking the
+  // alias name alone is not enough. `format:check` can be redefined in
+  // package.json as the writing `bun fmt`, which reopens the exact soundness
+  // hole this guard exists to close while leaving the alias string intact.
+  const alias = text.match(/\bbun\s+run\s+([\w:-]+)/)?.[1];
+  // When the gate delegates to a script, that script's body is what matters —
+  // the alias name `format:check` is just a label and must not satisfy the check.
+  let effective = text;
+  const manifest = path.join(ROOT, 'package.json');
+  if (alias && existsSync(manifest)) {
+    try {
+      const rootScripts = (
+        JSON.parse(readFileSync(manifest, 'utf8')) as { scripts?: Record<string, string> }
+      ).scripts;
+      if (rootScripts?.[alias]) effective = rootScripts[alias]!;
+    } catch {
+      // An unreadable manifest is reported by the version checks below.
+    }
+  }
+  if (!/--check\b/.test(effective)) {
     problems.push(
-      'the format gate must use check mode (bun fmt --check / format:check): ' +
-        'a gate that writes files can certify a tree it then changed',
+      'the format gate must resolve to check mode (bun fmt --check), including the ' +
+        'script behind any bun run alias: a gate that writes files can certify a tree ' +
+        'it then changed',
     );
   }
 }
@@ -506,11 +526,12 @@ if (!/^\d+\.\d+\.\d+$/.test(releaseVersion)) {
   }
 
   // A document's status line says which release it describes. Every release
-  // left a trail of stale ones — README said v0.2.7 and the architecture docs
-  // said v0.2.0 four releases after the board loop shipped — and no gate
-  // noticed, because the link checker only follows markdown links. Hold every
-  // current doc's status line to VERSION. Audit records and V0_2_* decisions
-  // are historical and are allowed to name the release they describe.
+  // left a trail of stale ones — README said v0.2.7, the architecture docs
+  // said v0.2.0 four releases after the board loop shipped, and CERTIFICATION.md
+  // used a "vX.Y.Z targets CERTIFIED" form that this check originally missed —
+  // and no gate noticed, because the link checker only follows markdown links.
+  // Hold every current doc's release claim to VERSION. Audit records and V0_2_*
+  // decisions are historical and are allowed to name the release they describe.
   const statusDocs = [
     path.join(ROOT, 'README.md'),
     ...walkMarkdown(path.join(ROOT, 'docs')).filter(
@@ -520,10 +541,15 @@ if (!/^\d+\.\d+\.\d+$/.test(releaseVersion)) {
   for (const doc of statusDocs) {
     if (!existsSync(doc)) continue;
     const content = readFileSync(doc, 'utf8');
-    for (const m of content.matchAll(/status:\s*\*{0,2}v?(\d+\.\d+\.\d+)/gi)) {
+    const claims = [
+      ...content.matchAll(/status:\s*\*{0,2}v?(\d+\.\d+\.\d+)/gi),
+      // CERTIFICATION.md uses a bullet form: "- vX.Y.Z targets **CERTIFIED**".
+      ...content.matchAll(/^\s*-\s*v(\d+\.\d+\.\d+)\s+targets\b/gim),
+    ];
+    for (const m of claims) {
       if (m[1] !== releaseVersion) {
         problems.push(
-          `${path.relative(ROOT, doc)} states status v${m[1]}, but VERSION is ${releaseVersion}`,
+          `${path.relative(ROOT, doc)} states release v${m[1]}, but VERSION is ${releaseVersion}`,
         );
       }
     }

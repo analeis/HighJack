@@ -27,8 +27,11 @@ defects. They are recorded, not refactored:
   lease scoping, so a second instance sharing one database would mark the first
   instance's live matches interrupted. Whether HighJack may ever run more than
   one instance against one database is a deployment question the repository
-  cannot answer, and guessing would be worse than documenting it. It stays
-  open, and it is the largest known risk in the codebase.
+  cannot answer, and guessing would be worse than documenting it. It stayed
+  open as the largest known risk until v0.2.25, when the deployment topology was
+  decided: **one backend instance per deployment, permanently** (see the
+  v0.2.25 section). Under that topology the global boot sweep is correct and
+  the risk is accepted, not fixed.
 - **PRS-3 — the match mutex is held across the database commit.** Correct for a
   single instance, bounded at 5 s, and documented in `docs/architecture/BACKEND.md`.
   Fixing it properly needs per-match single-flight, which is a design change.
@@ -61,7 +64,7 @@ defects. They are recorded, not refactored:
 | MOD-5 | The Solid `ref` idiom was inconsistent across four sites             | LOW             | **Fixed in v0.2.10**            |
 | MOD-6 | Dev mode relaxed the socket origin check but not the HTTP CORS check | MEDIUM          | **Fixed in v0.2.10**            |
 | MOD-7 | Dead exported surface: `Match.Resume`, `Store.SavePlayer`            | LOW             | **Fixed in v0.2.10**            |
-| RSK-1 | Multi-instance correctness                                           | —               | **Open — deployment decision**  |
+| RSK-1 | Multi-instance correctness                                           | —               | **Accepted — single instance**  |
 | PRS-3 | The match mutex is held across the commit                            | —               | **Open — concurrency decision** |
 
 ## v0.2.5 — correctness (shipped)
@@ -1267,3 +1270,46 @@ TESTING.md test map.
 
 No new dependency, no change to gate names, and CI still invokes every gate by
 name. The version cascade is recorded in the changelog and this section.
+
+## v0.2.25 — resolve the guard's alias, settle the topology (shipped)
+
+Two repo-decidable items closed; SQLite explicitly deferred.
+
+### The format guard resolved the name, not the script
+
+v0.2.24 added a repository-sanity check that the `format` gate uses check mode,
+but it inspected the gate command string (`bun run format:check`). Because
+`format:check` is itself a label, redefining it in `package.json` as the writing
+`bun fmt` kept the guard green while the gate silently rewrote files — the exact
+soundness hole v0.2.24 claimed to close. Proven by making that one-line change:
+repo sanity stayed green and an unformatted file was rewritten while the format
+gate reported PASS.
+
+The guard now resolves a `bun run <script>` alias through the root manifest and
+checks the **resolved script body** for `--check`; the alias name no longer
+satisfies it. Reverting `format:check` to `bun fmt` now makes `bun run gate repo`
+fail with a named message; restoring it passes. Cleanup: fixed stale `oxfmt`
+claims in CERTIFICATION.md and SETUP.md (there is no `oxfmt` dependency; the
+formatter is `bun fmt`).
+
+### RSK-1 decided: single instance
+
+The deployment topology question was answered: there will only ever be one
+backend instance per deployment. RSK-1 is therefore **accepted, not fixed** —
+under a single instance the unscoped boot-time `MarkInterrupted` sweep is the
+correct restart policy. The register disposition and the deployment README now
+state this as a settled decision rather than an open risk. No code change: the
+existing behaviour is correct for the chosen topology. PRS-3 (mutex across the
+DB commit) remains correct for one instance and bounded at 5 s.
+
+### SQLite deferred
+
+SQLite was re-evaluated in light of the single-instance decision, which removes
+the architectural objection (single-writer embedded DB is a perfect topology
+fit) and makes the operational simplification real (no Postgres service in dev
+or CI, no pgx, no TLS guidance). It was still deferred to its own dedicated
+release: the switch is release-grade (~store, three migrations, four test files
+whose isolation is PG-schema-based, config, CI DB job, the `test:go:db` gate's
+env-gated semantics, and ~6 docs) with no unblocked functional need, and it must
+be certified with a real database rather than a skipped gate. The project's
+"No oversized refactors" rule applies. No SQLite code was changed here.

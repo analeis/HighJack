@@ -107,7 +107,7 @@ how the CI database step came to filter out the very tests it was meant to run.
 
 ## Current status
 
-- v0.2.23 targets **CERTIFIED** with all 19 gates passing on the exact tree the
+- v0.2.25 targets **CERTIFIED** with all 19 gates passing on the exact tree the
   report names. The database-integration gate is exercised against a real
   PostgreSQL instance in CI and locally when `HIGHJACK_TEST_DATABASE_URL` is
   set (see TESTING.md); a skipped optional gate is recorded as skipped, never
