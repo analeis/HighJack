@@ -1313,3 +1313,12 @@ whose isolation is PG-schema-based, config, CI DB job, the `test:go:db` gate's
 env-gated semantics, and ~6 docs) with no unblocked functional need, and it must
 be certified with a real database rather than a skipped gate. The project's
 "No oversized refactors" rule applies. No SQLite code was changed here.
+
+## v0.2.26 — SQLite persistence
+
+SQLite replaces PostgreSQL for new writes. The server still runs without a
+database when no path is configured. With persistence enabled, match state
+and events share a transaction, and boot marks leftover active matches
+interrupted. The database gate uses temporary SQLite files and is required
+locally and in CI. Existing PostgreSQL data stays in its original database
+and backup; see [cutover instructions](../development/SETUP.md#migrations).

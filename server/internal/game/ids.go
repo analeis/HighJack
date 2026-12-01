@@ -5,7 +5,7 @@
 //	Action → Validation → State Transition → Events → New State
 //
 // It depends only on the Go standard library. It knows nothing about HTTP,
-// WebSockets, PostgreSQL, authentication, or any frontend concern; the
+// WebSockets, databases, authentication, or any frontend concern; the
 // server invokes this package directly.
 //
 // Nothing here implements actual board gameplay yet. What exists today is

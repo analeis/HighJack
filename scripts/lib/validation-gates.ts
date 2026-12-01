@@ -14,24 +14,6 @@ import path from 'node:path';
 
 import type { Gate } from './gates.ts';
 
-/**
- * The PostgreSQL suite. It is genuinely optional when no test database is
- * configured, but once `HIGHJACK_TEST_DATABASE_URL` is set it becomes
- * mandatory: offering a database and then silently not testing against it is
- * worse than not offering one.
- *
- * The whole package is run, with no `-run` filter. A name filter can match
- * zero tests and still exit 0, which previously caused CI to skip the JSONB
- * round-trip and the interrupted-match policy tests while the step reported
- * success (audit OPS-2).
- */
-const databaseGate: Gate = {
-  name: 'test:go:db',
-  cmd: ['go', 'test', '-count=1', './server/internal/persistence/...'],
-  mandatory: process.env.HIGHJACK_TEST_DATABASE_URL !== undefined,
-  skip: () => process.env.HIGHJACK_TEST_DATABASE_URL === undefined,
-};
-
 export const validationGates: Gate[] = [
   {
     name: 'format',
@@ -122,7 +104,8 @@ export const validationGates: Gate[] = [
   // the realtime handler are concurrent by design; CI already required it and
   // certification previously did not.
   { name: 'test:go', cmd: ['go', 'test', '-count=1', '-race', './server/...'] },
-  databaseGate,
+  // Run the whole package; tests create isolated SQLite files without a service.
+  { name: 'test:go:db', cmd: ['go', 'test', '-count=1', './server/internal/persistence/...'] },
   { name: 'audit:deps', cmd: ['bun', 'audit'] },
   {
     name: 'audit:govuln',

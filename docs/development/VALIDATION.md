@@ -25,7 +25,7 @@ validate  (18 gates; the exact definitions live in scripts/lib/validation-gates.
 ├── typecheck:astro     astro check (apps/web)
 ├── test:ts             vitest in packages/protocol, packages/ui, apps/game, apps/web (--passWithNoTests)
 ├── test:go             go test -count=1 -race ./server/...
-├── test:go:db          persistence suite (optional until HIGHJACK_TEST_DATABASE_URL is set)
+├── test:go:db          persistence suite against isolated SQLite files
 ├── audit:deps          bun audit
 ├── audit:govuln        govulncheck ./server/...
 ├── build:web           astro build

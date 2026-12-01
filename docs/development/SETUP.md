@@ -2,11 +2,10 @@
 
 ## Requirements
 
-| Tool                  | Version    | Notes                                  |
-| --------------------- | ---------- | -------------------------------------- |
-| [Bun](https://bun.sh) | ≥ 1.4.4    | Workspaces, tests, builds, scripts     |
-| [Go](https://go.dev)  | 1.26.x     | Backend                                |
-| Docker                | any recent | Only for the optional local PostgreSQL |
+| Tool                  | Version | Notes                              |
+| --------------------- | ------- | ---------------------------------- |
+| [Bun](https://bun.sh) | ≥ 1.4.4 | Workspaces, tests, builds, scripts |
+| [Go](https://go.dev)  | 1.26.x  | Backend                            |
 
 Node is not required directly (Bun drives everything); CI installs the newest
 active Node LTS for Playwright's driver, which fetches a browser on first e2e
@@ -90,13 +89,13 @@ go run ./server/cmd/highjack        # http://localhost:8080/health
 curl localhost:8080/version
 ```
 
-With PostgreSQL (persistence enabled):
+With SQLite (persistence enabled):
 
 ```sh
-docker compose -f infra/docker/docker-compose.dev.yml up -d
-export HIGHJACK_DATABASE_URL="postgres://highjack:highjack@localhost:5432/highjack?sslmode=disable"
+mkdir -p "$HOME/.local/share/highjack"
+export HIGHJACK_DATABASE_PATH="$HOME/.local/share/highjack/highjack.sqlite"
 go run ./server/cmd/highjack         # migrations apply automatically at boot
-curl localhost:8080/ready            # reflects database connectivity
+curl localhost:8080/ready            # checks the database schema
 ```
 
 Environment variables (all optional):
@@ -105,7 +104,7 @@ Environment variables (all optional):
 | ---------------------------- | ------------- | -------------------------------------------------------------------- |
 | `HIGHJACK_ENV`               | `development` | `development` \| `production` \| `test`                              |
 | `HIGHJACK_ADDR`              | `:8080`       | Listen address                                                       |
-| `HIGHJACK_DATABASE_URL`      | _(empty)_     | Postgres DSN; empty disables persistence                             |
+| `HIGHJACK_DATABASE_PATH`     | _(empty)_     | SQLite file path; empty disables persistence                         |
 | `HIGHJACK_LOG_LEVEL`         | `info`        | `debug` \| `info` \| `warn` \| `error`                               |
 | `HIGHJACK_MATCH_IDLE_TTL`    | `1h`          | How long a match with no connected client is kept before eviction    |
 | `HIGHJACK_LOBBY_RATE_LIMIT`  | `60`          | Lobby requests per client address per window; `0` disables the limit |
@@ -117,6 +116,17 @@ server binary's `/version` endpoint, and the release tag are all checked
 against it.
 
 ## Migrations
+
+SQLite creates the file if it doesn't exist. Give the server write access to
+the file and its parent directory so it can create its journal. Use the same
+path after a restart.
+
+When switching an existing v0.2.25 setup, stop the old server, retain its
+PostgreSQL database and volume, and take a `pg_dump --format=custom` backup.
+Verify the backup by restoring it into a separate database and comparing row
+counts. Then unset `HIGHJACK_DATABASE_URL` and set `HIGHJACK_DATABASE_PATH` for
+new writes. The server rejects the old setting and does not import or alter
+PostgreSQL data; use the `v0.2.25` tag for the old SQL and backend.
 
 Migrations are explicit SQL under `server/migrations/` named
 `NNNN_description.sql`. They are applied in order by the server at boot
@@ -134,8 +144,8 @@ bun run check:all    # lint + typecheck + format:check — "is this tree clean?"
 bun run test         # every workspace's unit tests, then the Go suite with -race
 bun run typecheck    # bun check, the reference compiler, and astro check
 bun run lint         # oxlint and go vet
-bun run format       # oxfmt, in place
-bun run format:check # oxfmt, without writing
+bun run format       # bun fmt, in place
+bun run format:check # bun fmt, without writing
 bun run validate     # formatting, lint, typecheck, unit tests, builds, asset & repo sanity
 bun run certify      # validate + browser verification + release classification
 ```
@@ -166,4 +176,3 @@ See [VALIDATION.md](./VALIDATION.md) and [TESTING.md](./TESTING.md).
 
 - **Playwright browser missing** → `cd apps/web && bunx playwright install chromium`
 - **Port already in use** → set `HIGHJACK_ADDR=127.0.0.1:PORT` / pass Astro's `--port`
-- **Database tests skipped** → expected unless `HIGHJACK_TEST_DATABASE_URL` is set (see TESTING.md)

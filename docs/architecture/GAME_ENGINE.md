@@ -1,6 +1,6 @@
 # The Game Engine Boundary
 
-> Status: v0.2.25 Board Loop — the lifecycle ruleset and the full board loop
+> Status: v0.2.26 Board Loop — the lifecycle ruleset and the full board loop
 > (dice, movement, landing, purchase, rent, tax, insolvency, victory) are
 > implemented and tested. Chaos-catalog systems remain unimplemented by
 > design.
@@ -8,7 +8,7 @@
 ## Location & independence
 
 The engine lives at `server/internal/game` (Go) and depends **only on the
-Go standard library**. It knows nothing about HTTP, WebSockets, PostgreSQL,
+Go standard library**. It knows nothing about HTTP, WebSockets, databases,
 authentication, JSON transport, or frontends. The server calls it directly
 as a library.
 

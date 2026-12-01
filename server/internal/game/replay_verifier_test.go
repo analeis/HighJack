@@ -14,10 +14,9 @@ import (
 // until now. These tests prove the retained data is sufficient to regenerate
 // both the event log and the final state from genesis.
 //
-// The real log lives in PostgreSQL behind pgx and is read by the gated
-// persistence suite. This verifier works on the durable *format* (MarshalEvent
-// payloads, tick/seq/kind rows and a MarshalGameState snapshot), which is the
-// algorithm the docs promise: "event logs re-applied to genesis state must
+// The SQLite persistence suite exercises the real log. This verifier works on
+// the durable *format* (event payloads, tick/seq/kind rows and a state snapshot)
+// to prove that "event logs re-applied to genesis state must
 // reproduce final state hashes" (TESTING.md). It is deliberately stdlib-only.
 //
 // What makes this different from TestDeterministicSimulationSameInputSameOutput

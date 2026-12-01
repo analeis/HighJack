@@ -139,36 +139,7 @@ jobs:
         run: go test -count=1 -race ./server/...
 
       - name: Database migration and match persistence
-        # Migration correctness needs a real PostgreSQL: an in-memory fake cannot
-        # prove SQL, transactions, or constraints. The whole persistence package is
-        # run — no -run filter, so it cannot match zero tests and still exit 0. A
-        # name filter is how CI came to skip the JSONB round-trip and the
-        # interrupted-match policy tests while reporting success.
-        # The teardown is a separate step with `if: always()`. It used to be the
-        # last line of this one, so a failing test left the database container
-        # running for the rest of the job — and, on a self-hosted runner, on the
-        # machine afterwards.
-        run: |
-          docker compose -f infra/docker/docker-compose.dev.yml up -d postgres-test
-          ready=0
-          for i in $(seq 1 60); do
-            if docker exec highjack-postgres-test pg_isready -U highjack >/dev/null 2>&1; then
-              ready=1
-              break
-            fi
-            sleep 1
-          done
-          if [ "$ready" -ne 1 ]; then
-            echo "the test database did not become ready" >&2
-            docker logs highjack-postgres-test >&2
-            exit 1
-          fi
-          HIGHJACK_TEST_DATABASE_URL="postgres://highjack:highjack@127.0.0.1:5433/highjack_test?sslmode=disable" \
-            go test -count=1 ./server/internal/persistence/...
-
-      - name: Stop the test database
-        if: always()
-        run: docker compose -f infra/docker/docker-compose.dev.yml down -v
+        run: go test -count=1 ./server/internal/persistence/...
 
       - name: Build binary
         run: go build -o ./bin/highjack-server ./server/cmd/highjack
@@ -184,14 +155,16 @@ jobs:
             --build-arg COMMIT="$(git rev-parse --short HEAD)" \
             -t highjack-server:ci .
 
-      - name: Smoke-test container health endpoint
+      - name: Smoke-test container readiness with SQLite
         run: |
-          docker run -d --name hj-smoke -p 8080:8080 highjack-server:ci
+          docker run -d --name hj-smoke -p 8080:8080 \
+            -e HIGHJACK_DATABASE_PATH=/tmp/highjack.sqlite \
+            -e HIGHJACK_MIGRATIONS_DIR=/migrations highjack-server:ci
           for i in $(seq 1 20); do
-            if curl -fsS http://127.0.0.1:8080/health >/dev/null; then echo healthy; exit 0; fi
+            if curl -fsS http://127.0.0.1:8080/ready >/dev/null; then echo ready; exit 0; fi
             sleep 1
           done
-          echo "container failed health check"; docker logs hj-smoke; exit 1
+          echo "container failed readiness check"; docker logs hj-smoke; exit 1
 
   repository:
     name: Repository — assets & sanity

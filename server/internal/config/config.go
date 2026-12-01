@@ -25,10 +25,10 @@ const (
 
 // Config is the fully-resolved server configuration.
 type Config struct {
-	Env         Env
-	Addr        string
-	DatabaseURL string // empty = persistence disabled (valid for v0.1 dev)
-	LogLevel    string
+	Env          Env
+	Addr         string
+	DatabasePath string // empty disables persistence
+	LogLevel     string
 
 	ReadHeaderTimeout time.Duration
 	ReadTimeout       time.Duration
@@ -73,13 +73,16 @@ type Config struct {
 //
 //	HIGHJACK_ENV            development | production | test   (default development)
 //	HIGHJACK_ADDR           listen address                    (default :8080)
-//	HIGHJACK_DATABASE_URL   postgres DSN                      (default "" = disabled)
+//	HIGHJACK_DATABASE_PATH  SQLite file path                  (default "" = disabled)
 //	HIGHJACK_LOG_LEVEL      debug|info|warn|error             (default info)
 func Load() (*Config, error) {
+	if strings.TrimSpace(os.Getenv("HIGHJACK_DATABASE_URL")) != "" {
+		return nil, fmt.Errorf("config: HIGHJACK_DATABASE_URL is no longer supported; preserve/export your PostgreSQL data, unset it, and set HIGHJACK_DATABASE_PATH to a SQLite file")
+	}
 	cfg := &Config{
 		Env:               Env(getenv("HIGHJACK_ENV", string(EnvDevelopment))),
 		Addr:              getenv("HIGHJACK_ADDR", ":8080"),
-		DatabaseURL:       strings.TrimSpace(os.Getenv("HIGHJACK_DATABASE_URL")),
+		DatabasePath:      strings.TrimSpace(os.Getenv("HIGHJACK_DATABASE_PATH")),
 		LogLevel:          getenv("HIGHJACK_LOG_LEVEL", "info"),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,

@@ -6,7 +6,7 @@
  * exist fails loudly rather than quietly passing.
  *
  *   bun scripts/gate.ts test:go
- *   bun scripts/gate.ts test:go:db        # requires HIGHJACK_TEST_DATABASE_URL
+ *   bun scripts/gate.ts test:go:db
  */
 import { runGates, printSummary } from './lib/gates.ts';
 import { validationGates } from './lib/validation-gates.ts';
@@ -28,13 +28,9 @@ if (!gate) {
   process.exit(2);
 }
 
-// A mandatory gate whose precondition is unmet must fail here. Otherwise a CI
-// step that cannot run its database would report success.
+// A mandatory gate whose precondition is unmet must fail here.
 if (gate.skip?.() && gate.mandatory !== false) {
   console.error(`gate ${requested} is mandatory but its precondition is unmet here`);
-  if (requested === 'test:go:db') {
-    console.error('set HIGHJACK_TEST_DATABASE_URL to run the PostgreSQL suite');
-  }
   process.exit(1);
 }
 

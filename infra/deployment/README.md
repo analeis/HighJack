@@ -14,7 +14,7 @@
                                   │
                           ┌───────┴───────┐
                           │               │
-                     PostgreSQL     Redis (future — not deployed)
+                     SQLite file    Redis (future — not deployed)
 ```
 
 Website and backend deploy and scale independently.
@@ -56,7 +56,6 @@ Website and backend deploy and scale independently.
   ```sh
   docker run -p 8080:8080 \
     -e HIGHJACK_ENV=production \
-    -e HIGHJACK_DATABASE_URL=postgres://… \
     -e HIGHJACK_ALLOWED_ORIGINS=https://your-site.example \
     highjack-server
   ```
@@ -65,9 +64,6 @@ Website and backend deploy and scale independently.
   the origin check is relaxed; in production an unset allow-list means no
   browser origin is admitted at all, and the server says so in its log at
   startup.
-
-- The image carries `/migrations`; the binary applies pending migrations at
-  boot when `HIGHJACK_DATABASE_URL` is set.
 
 ## One instance, on purpose
 
@@ -90,12 +86,13 @@ instance and bounded at five seconds.
 To serve more load, put the single instance behind a load balancer or give each
 deployment its own database. Do not run two instances against one database.
 
-## PostgreSQL
+## SQLite
 
-Any managed Postgres works. Requirements: reachable DSN, TLS preferred
-(`sslmode=require`). Schema is owned by `server/migrations/*.sql`, and the
-migration runner refuses a migration numbered below one that has already been
-applied — a late addition that would never run is an error, not a silent skip.
+For persistent storage, point `HIGHJACK_DATABASE_PATH` at a file on a durable
+volume writable by the container user, and set `HIGHJACK_MIGRATIONS_DIR=/migrations`.
+The example above runs without persistence. See the
+[cutover instructions](../../docs/development/SETUP.md#migrations) for existing
+PostgreSQL data.
 
 ## Not deployed
 

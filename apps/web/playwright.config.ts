@@ -68,18 +68,26 @@ export default defineConfig({
       // builds it — with its version and commit linked in. `go run` leaves
       // both unset, so the server reports "dev" and "unknown" and cannot
       // identify itself.
-      command:
-        'cd ../.. && ./scripts/build-server.sh && ./bin/highjack-server 2>/tmp/highjack-e2e-server.log; tail -f /dev/null',
-      url: `${origin(SERVER_PORT)}/health`,
+      command: [
+        'cd ../.. && CGO_ENABLED=0 ./scripts/build-server.sh || exit 1',
+        'db_dir=$(mktemp -d) || exit 1',
+        `trap 'rm -f "$db_dir/highjack.sqlite" "$db_dir/highjack.sqlite-journal"; rmdir "$db_dir"' EXIT`,
+        "trap 'exit 0' TERM",
+        'HIGHJACK_DATABASE_PATH="$db_dir/highjack.sqlite" ./bin/highjack-server',
+      ].join('\n'),
+      url: `${origin(SERVER_PORT)}/ready`,
       // The game server is the oracle for every assertion in the game suite. A
-      // `go run` process left over from an earlier build answers /health happily
+      // A process left over from an earlier build answers /ready happily
       // while running entirely different rules, so a green run would certify
       // nothing. Always start a fresh one.
       reuseExistingServer: false,
       timeout: 120_000,
+      gracefulShutdown: { signal: 'SIGTERM', timeout: 12_000 },
       env: {
         HIGHJACK_ENV: 'test',
         HIGHJACK_ADDR: `127.0.0.1:${SERVER_PORT}`,
+        HIGHJACK_DATABASE_URL: '',
+        HIGHJACK_MIGRATIONS_DIR: 'server/migrations',
         HIGHJACK_LOG_LEVEL: 'warn',
         // The game client runs on a different origin (Vite preview port),
         // so the lobby accepts those origins explicitly.

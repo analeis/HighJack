@@ -1,6 +1,6 @@
 # HighJack Architecture Overview
 
-> Status: v0.2.25. This document describes what exists today.
+> Status: v0.2.26. This document describes what exists today.
 > Future architecture is labeled explicitly as such.
 
 ## The core idea
@@ -52,7 +52,7 @@ highjack/
                                    │
                           ┌────────┴────────┐
                           │                 │
-                     PostgreSQL        Redis (future — not deployed)
+                     SQLite file       Redis (future — not deployed)
 ```
 
 - Website and backend deploy independently.

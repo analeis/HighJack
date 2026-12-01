@@ -32,7 +32,7 @@ const REQUIRED_PATHS = [
   'packages/protocol/package.json',
   'packages/ui/package.json',
   'server/cmd/highjack/main.go',
-  'server/migrations/0001_init.sql',
+  'server/migrations/0001_sqlite.sql',
   'docs/architecture/OVERVIEW.md',
   'docs/architecture/FRONTENDS.md',
   'docs/architecture/BACKEND.md',
@@ -198,7 +198,7 @@ if (existsSync(tokensPath) && existsSync(stagePath)) {
 // Every gate the pipeline defines must also be enforced by CI.
 //
 // This exists because the two drifted and the drift was invisible. CI's database
-// step once carried a `-run` filter that silently excluded the JSONB round-trip and
+// step once carried a `-run` filter that silently excluded the config round-trip and
 // the interrupted-match policy tests while the step reported success. The gates are
 // now written out in the workflow using the toolchain each job already has — the
 // backend job runs `go` directly rather than through a JavaScript runner — so the

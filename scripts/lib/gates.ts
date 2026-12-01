@@ -22,8 +22,7 @@ export interface Gate {
    * A gate that is skipped while `mandatory` is true (the default) fails the
    * pipeline, so a mandatory check can never be switched off without both
    * the report and the exit code saying so. Optional gates exist for
-   * environment-gated coverage (the PostgreSQL suite when no test database is
-   * configured); they are recorded as skipped, never as passed.
+   * environment-gated coverage; they are recorded as skipped, never as passed.
    */
   skip?: () => boolean;
   /** Defaults to true. Set false only for genuinely environment-gated coverage. */

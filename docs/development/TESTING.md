@@ -1,28 +1,27 @@
 # Testing Strategy
 
 > Principle: tests exist from the first commit, and no test suite should
-> require production infrastructure to run. Integration suites opt in
-> explicitly.
+> require production infrastructure to run.
 
 ## Map
 
-| Layer                    | Tool                                      | Location                                                | Runs in `go test ./...` / vitest?                   |
-| ------------------------ | ----------------------------------------- | ------------------------------------------------------- | --------------------------------------------------- |
-| Engine domain (Go)       | `go test`                                 | `server/internal/game/*_test.go`                        | yes (hermetic)                                      |
-| HTTP endpoints (Go)      | `httptest`                                | `server/internal/api/api_test.go`                       | yes                                                 |
-| WebSocket seam (Go)      | real dial over loopback                   | `server/internal/realtime/handler_test.go`              | yes                                                 |
-| Multiplayer match (Go)   | two real WebSocket clients                | `server/internal/realtime/multiplayer_test.go`          | yes                                                 |
-| Match runtime (Go)       | `go test`                                 | `server/internal/match/match_test.go`                   | yes                                                 |
-| Protocol decode (Go)     | fixtures                                  | `server/internal/realtime/protocol_compat_test.go`      | yes                                                 |
-| Migrations parsing (Go)  | `go test`                                 | `server/internal/persistence/migrate_test.go`           | yes                                                 |
-| Database round-trip (Go) | pgx against live PG                       | `server/internal/persistence/integration_test.go`       | **skipped unless** `HIGHJACK_TEST_DATABASE_URL` set |
-| Match persistence (Go)   | pgx against live PG                       | `server/internal/persistence/match_integration_test.go` | **skipped unless** `HIGHJACK_TEST_DATABASE_URL` set |
-| Protocol + config (TS)   | Vitest                                    | `packages/protocol/test`                                | yes                                                 |
-| UI primitives (TS)       | Vitest + @solidjs/testing-library + jsdom | `packages/ui/test`                                      | yes                                                 |
-| Game client store + net  | Vitest                                    | `apps/game/test`                                        | yes                                                 |
-| Website catalog labels   | Vitest                                    | `apps/web/test`                                         | yes (in `test:ts` gate)                             |
-| Website e2e + a11y       | Playwright + axe                          | `apps/web/e2e`                                          | via `bun run test:e2e` / certify only               |
-| Game UI e2e              | Playwright against the **real Go server** | `apps/web/e2e/game.spec.ts`                             | via `bun run test:e2e` / certify only               |
+| Layer                    | Tool                                      | Location                                                | Runs in `go test ./...` / vitest?     |
+| ------------------------ | ----------------------------------------- | ------------------------------------------------------- | ------------------------------------- |
+| Engine domain (Go)       | `go test`                                 | `server/internal/game/*_test.go`                        | yes (hermetic)                        |
+| HTTP endpoints (Go)      | `httptest`                                | `server/internal/api/api_test.go`                       | yes                                   |
+| WebSocket seam (Go)      | real dial over loopback                   | `server/internal/realtime/handler_test.go`              | yes                                   |
+| Multiplayer match (Go)   | two real WebSocket clients                | `server/internal/realtime/multiplayer_test.go`          | yes                                   |
+| Match runtime (Go)       | `go test`                                 | `server/internal/match/match_test.go`                   | yes                                   |
+| Protocol decode (Go)     | fixtures                                  | `server/internal/realtime/protocol_compat_test.go`      | yes                                   |
+| Migrations parsing (Go)  | `go test`                                 | `server/internal/persistence/migrate_test.go`           | yes                                   |
+| Database round-trip (Go) | SQLite in temporary files                 | `server/internal/persistence/integration_test.go`       | yes                                   |
+| Match persistence (Go)   | SQLite in temporary files                 | `server/internal/persistence/match_integration_test.go` | yes                                   |
+| Protocol + config (TS)   | Vitest                                    | `packages/protocol/test`                                | yes                                   |
+| UI primitives (TS)       | Vitest + @solidjs/testing-library + jsdom | `packages/ui/test`                                      | yes                                   |
+| Game client store + net  | Vitest                                    | `apps/game/test`                                        | yes                                   |
+| Website catalog labels   | Vitest                                    | `apps/web/test`                                         | yes (in `test:ts` gate)               |
+| Website e2e + a11y       | Playwright + axe                          | `apps/web/e2e`                                          | via `bun run test:e2e` / certify only |
+| Game UI e2e              | Playwright against the **real Go server** | `apps/web/e2e/game.spec.ts`                             | via `bun run test:e2e` / certify only |
 
 ## Frontend unit conventions
 
@@ -63,7 +62,7 @@ certification builds to a temp directory while CI builds to `./bin`, and a gate 
 report success with `&& echo` while CI prefers `|| { ...; exit 1; }`.
 
 The check exists because the two drifted invisibly. CI's database step once carried
-a `-run` filter that excluded the JSONB round-trip and the interrupted-match policy
+a `-run` filter that excluded the config round-trip and the interrupted-match policy
 tests while the step still reported success.
 
 The backend job runs the Go toolchain directly — `gofmt`, `go vet`, `govulncheck`,
@@ -80,6 +79,7 @@ preview**: both are started fresh, because a leftover server from an earlier bui
 answers `/health` happily while running entirely different rules. That is not
 hypothetical — a stale v0.2.0 binary was serving the game suite for two
 certified releases, and every game-path assertion was verifying pre-audit code.
+The server uses a fresh SQLite file for each run and is polled at `/ready`.
 The website preview is still reused locally; it is static content and carries no
 assertions about backend behaviour.
 
@@ -127,8 +127,8 @@ Suite maturity (in priority order):
    `(tick, seq, kind, payload)` and the root seed, re-executes from genesis,
    and requires byte-identical event payloads and final state. A tampered
    payload must be rejected, so the check cannot pass vacuously. It verifies
-   the durable format and the algorithm; the real PostgreSQL log is covered
-   by the gated persistence suite.
+   the durable format and the algorithm; the SQLite log is covered by the
+   persistence suite.
 4. **Invariant fuzzing** — done in `server/internal/game/invariant_fuzz_test.go`
    with Go's native `testing.F`. The corpus seeds run inside `test:go`; a
    longer local fuzzing session is an investigation, never a new gate.
@@ -136,37 +136,9 @@ Suite maturity (in priority order):
 ## Integration conventions
 
 - **HTTP/WebSocket**: covered hermetically via `httptest` — always on.
-- **PostgreSQL**: gated behind `HIGHJACK_TEST_DATABASE_URL`. Provide an
-  isolated database locally with:
-
-  ```sh
-  docker compose -f infra/docker/docker-compose.dev.yml up -d
-  export HIGHJACK_TEST_DATABASE_URL="postgres://highjack:highjack@localhost:5432/highjack_test?sslmode=disable"
-  go test ./server/...
-  ```
-
-  Tests skip loudly when unset; they never fail CI by being skipped.
-
-  Without Docker, a throwaway local cluster works just as well:
-
-  ```sh
-  export PGDATA=/tmp/highjack-pg SOCKDIR=/tmp/highjack-sock
-  mkdir -p "$SOCKDIR"
-  initdb -D "$PGDATA" -U highjack --auth=trust
-  pg_ctl -D "$PGDATA" -o "-p 5433 -c unix_socket_directories=$SOCKDIR" -l /tmp/pg.log start
-  createdb -h 127.0.0.1 -p 5433 -U highjack highjack_test
-  export HIGHJACK_TEST_DATABASE_URL="postgres://highjack@127.0.0.1:5433/highjack_test?sslmode=disable"
-  go test ./server/...
-  ```
-
-  `pg_ctl` writes its lock file under the socket directory, so on machines
-  where `/var/run/postgresql` is not writable the custom
-  `unix_socket_directories` is required. CI uses the same port (5433) for
-  the same reason.
-
-  These suites are load-bearing, not decorative: they are what caught the
-  pre-match `turn_phase` constraint violation and the missing
-  interrupted-status handling that unit tests with fakes cannot see.
+- **SQLite**: each persistence test creates its own on-disk database.
+  Run the suite alone with `bun run gate test:go:db`. It requires no database
+  service or environment variables.
 
 - **Protocol compatibility**: shared fixtures under
   `packages/protocol/fixtures/` are consumed by both Go and TS suites.

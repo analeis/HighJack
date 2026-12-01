@@ -130,7 +130,7 @@ func eventTypeOf(v any) string {
 }
 
 // fakeStore can be made to fail on demand. A fake cannot prove SQL,
-// transactions, or constraints — that is what the PostgreSQL integration suite
+// transactions, or constraints — that is what the SQLite integration suite
 // is for — but it proves the properties that live in *this* package: that a
 // failed commit leaves no in-memory trace, and that a failed join leaves no
 // seat behind.

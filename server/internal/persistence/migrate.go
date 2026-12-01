@@ -10,8 +10,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-
-	"github.com/jackc/pgx/v5"
 )
 
 // migrationFile is one parsed *.sql file from the migrations directory.
@@ -103,21 +101,21 @@ func (s *Store) Migrate(ctx context.Context, dir string) ([]string, error) {
 		if err != nil {
 			return nil, fmt.Errorf("read migration %s: %w", f.Path, err)
 		}
-		tx, err := s.pool.BeginTx(ctx, pgx.TxOptions{})
+		tx, err := s.db.BeginTx(ctx, nil)
 		if err != nil {
 			return nil, fmt.Errorf("begin migration %d: %w", f.Version, err)
 		}
-		if _, err := tx.Exec(ctx, string(sqlBytes)); err != nil {
-			_ = tx.Rollback(ctx)
+		if _, err := tx.ExecContext(ctx, string(sqlBytes)); err != nil {
+			_ = tx.Rollback()
 			return nil, fmt.Errorf("apply migration %04d_%s: %w", f.Version, f.Name, err)
 		}
-		if _, err := tx.Exec(ctx,
-			`INSERT INTO schema_migrations (version, name) VALUES ($1, $2)`,
+		if _, err := tx.ExecContext(ctx,
+			`INSERT INTO schema_migrations (version, name) VALUES (?1, ?2)`,
 			f.Version, f.Name); err != nil {
-			_ = tx.Rollback(ctx)
+			_ = tx.Rollback()
 			return nil, fmt.Errorf("record migration %04d_%s: %w", f.Version, f.Name, err)
 		}
-		if err := tx.Commit(ctx); err != nil {
+		if err := tx.Commit(); err != nil {
 			return nil, fmt.Errorf("commit migration %04d_%s: %w", f.Version, f.Name, err)
 		}
 		s.log.Info("migration applied",
@@ -130,12 +128,12 @@ func (s *Store) Migrate(ctx context.Context, dir string) ([]string, error) {
 const migrationsTableName = "schema_migrations"
 
 func (s *Store) ensureMigrationsTable(ctx context.Context) error {
-	_, err := s.pool.Exec(ctx, `
+	_, err := s.db.ExecContext(ctx, `
 		CREATE TABLE IF NOT EXISTS `+migrationsTableName+` (
-			version    BIGINT PRIMARY KEY,
+			version    INTEGER PRIMARY KEY,
 			name       TEXT NOT NULL,
-			applied_at TIMESTAMPTZ NOT NULL DEFAULT now()
-		)`)
+			applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+		) STRICT`)
 	if err != nil {
 		return fmt.Errorf("ensure schema_migrations: %w", err)
 	}
@@ -149,7 +147,7 @@ func (s *Store) ensureMigrationsTable(ctx context.Context) error {
 // the set can tell it apart from one that has already run.
 func (s *Store) appliedVersions(ctx context.Context) (map[int64]bool, error) {
 	out := map[int64]bool{}
-	rows, err := s.pool.Query(ctx, `SELECT version FROM `+migrationsTableName)
+	rows, err := s.db.QueryContext(ctx, `SELECT version FROM `+migrationsTableName)
 	if err != nil {
 		return nil, fmt.Errorf("read applied migrations: %w", err)
 	}

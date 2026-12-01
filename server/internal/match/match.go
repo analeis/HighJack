@@ -48,7 +48,7 @@ type Sink interface {
 // Store is the persistence surface the runtime depends on.
 //
 // Deliberately narrow. A fake cannot prove SQL, transactions, or constraints —
-// that is what the PostgreSQL integration suite is for — but it *can* prove the
+// that is what the SQLite integration suite is for — but it *can* prove the
 // properties that live in this package: that a failed commit leaves no
 // in-memory trace, that a failed join leaves no seat behind, and that an
 // indeterminate commit is reconciled rather than trusted. Those are exactly

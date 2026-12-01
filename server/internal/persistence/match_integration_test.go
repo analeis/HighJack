@@ -10,13 +10,15 @@ import (
 	"github.com/analeis/highjack/server/internal/game"
 )
 
-// These tests exercise the match repository against a real PostgreSQL:
-// JSONB round-trips, transaction atomicity, token resolution, and the
-// interrupted-match policy. An in-memory fake could not prove any of it.
-
 func matchFixture(t *testing.T) (*Store, game.GameConfig, *game.GameState, game.GameID) {
 	t.Helper()
 	store := integrationDB(t)
+	cfg, state, id := createMatchFixture(t, store)
+	return store, cfg, state, id
+}
+
+func createMatchFixture(t *testing.T, store *Store) (game.GameConfig, *game.GameState, game.GameID) {
+	t.Helper()
 	cfg := game.DefaultConfig()
 	if err := cfg.Validate(); err != nil {
 		t.Fatalf("fixture config invalid: %v", err)
@@ -33,17 +35,7 @@ func matchFixture(t *testing.T) (*Store, game.GameConfig, *game.GameState, game.
 	if err := store.CreateMatch(ctx, id, &cfg, state, "00"); err != nil {
 		t.Fatalf("create match: %v", err)
 	}
-	t.Cleanup(func() { cleanupMatch(t, store, id) })
-	return store, cfg, state, id
-}
-
-func cleanupMatch(t *testing.T, store *Store, id game.GameID) {
-	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	// Snapshots and events cascade from the games row.
-	_, _ = store.Pool().Exec(ctx, `DELETE FROM games WHERE id = $1`, string(id))
-	_, _ = store.Pool().Exec(ctx, `DELETE FROM game_configs WHERE id = $1`, string(id)+":config")
+	return cfg, state, id
 }
 
 func TestCreateAndLoadMatchRoundTrips(t *testing.T) {
@@ -58,7 +50,7 @@ func TestCreateAndLoadMatchRoundTrips(t *testing.T) {
 	if row.ConfigHash == "" || row.SeedHex != "00" {
 		t.Fatalf("unexpected metadata: %+v", row)
 	}
-	// Config survives the JSONB round trip byte-identically.
+	// Config survives the SQL round trip byte-identically.
 	wantCfg, err := cfg.CanonicalJSON()
 	if err != nil {
 		t.Fatal(err)
@@ -114,7 +106,7 @@ func TestCommitTransitionPersistsStateAndEvents(t *testing.T) {
 		t.Fatalf("phase not persisted: %q", row.State.Phase)
 	}
 	var n int
-	if err := store.Pool().QueryRow(ctx, `SELECT count(*) FROM match_events WHERE match_id = $1`, string(id)).Scan(&n); err != nil {
+	if err := store.db.QueryRowContext(ctx, `SELECT count(*) FROM match_events WHERE match_id = ?1`, string(id)).Scan(&n); err != nil {
 		t.Fatal(err)
 	}
 	if n != len(events) {
@@ -156,7 +148,7 @@ func TestCommitTransitionRollsBackOnFailure(t *testing.T) {
 	}
 	// The event written before the failure must not survive either.
 	var n int
-	if err := store.Pool().QueryRow(ctx, `SELECT count(*) FROM match_events WHERE match_id = $1`, string(id)).Scan(&n); err != nil {
+	if err := store.db.QueryRowContext(ctx, `SELECT count(*) FROM match_events WHERE match_id = ?1`, string(id)).Scan(&n); err != nil {
 		t.Fatal(err)
 	}
 	if n != 0 {
@@ -189,21 +181,85 @@ func TestPlayerTokenResolvesOnlyWithinItsMatch(t *testing.T) {
 	}
 }
 
+func TestCommitJoinRollsBackOnDuplicateToken(t *testing.T) {
+	store, _, state, id := matchFixture(t)
+	ctx := t.Context()
+	first := game.Player{ID: "pl_first", Name: "Ace", Seat: 0, Money: 1500, Status: game.PlayerActive}
+	second := game.Player{ID: "pl_second", Name: "Bee", Seat: 1, Money: 1500, Status: game.PlayerActive}
+	const token = "duplicate-token-hash"
+	if err := store.SavePlayer(ctx, id, first, token); err != nil {
+		t.Fatal(err)
+	}
+
+	next := state.Clone()
+	next.Tick++
+	events := []game.Event{&game.TurnAdvancedEvent{Seat: 1, Round: 1}}
+	if err := store.CommitJoin(ctx, id, next, events, second, token); err == nil {
+		t.Fatal("expected duplicate token to fail the seat claim")
+	}
+
+	row, err := store.LoadMatch(ctx, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if row.Cursor != state.Tick || row.State.Tick != state.Tick {
+		t.Fatalf("failed join advanced the match: cursor %d, snapshot tick %d", row.Cursor, row.State.Tick)
+	}
+	var eventsLeft, usersLeft int
+	if err := store.db.QueryRowContext(ctx, `
+		SELECT (SELECT count(*) FROM match_events WHERE match_id = ?1),
+		       (SELECT count(*) FROM users WHERE id = ?2)`, string(id), string(second.ID)).
+		Scan(&eventsLeft, &usersLeft); err != nil {
+		t.Fatal(err)
+	}
+	if eventsLeft != 0 || usersLeft != 0 {
+		t.Fatalf("failed join left %d events and %d new users", eventsLeft, usersLeft)
+	}
+}
+
 // TestMarkInterruptedFlags proves leftover matches are made explicit rather
 // than silently resumed.
 func TestMarkInterruptedFlags(t *testing.T) {
-	store, _, state, id := matchFixture(t)
+	path := filepath.Join(t.TempDir(), "match ? #.sqlite")
+	store := openTestDatabase(t, path)
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
+	if _, err := store.Migrate(ctx, "../../migrations"); err != nil {
+		t.Fatal(err)
+	}
+	_, state, id := createMatchFixture(t, store)
 
 	next := state.Clone()
+	next.Tick++
 	next.Phase = game.PhasePlaying
 	next.Turn = game.TurnState{CurrentSeat: 0, Phase: game.TurnAwaitRoll, Round: 1}
-	if err := store.CommitTransition(ctx, id, next, nil); err != nil {
+	events := []game.Event{&game.TurnAdvancedEvent{Seat: 0, Round: 1}}
+	if err := store.CommitTransition(ctx, id, next, events); err != nil {
 		t.Fatalf("commit: %v", err)
 	}
-	if _, err := store.MarkInterrupted(ctx); err != nil {
-		t.Fatalf("mark interrupted: %v", err)
+	if err := store.Close(); err != nil {
+		t.Fatal(err)
+	}
+	store = openTestDatabase(t, path)
+	if applied, err := store.Migrate(ctx, "../../migrations"); err != nil || len(applied) != 0 {
+		t.Fatalf("reopen migration = %v, %v; want no changes", applied, err)
+	}
+	before, err := store.LoadMatch(ctx, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if before.State.Phase != game.PhasePlaying || before.Cursor != next.Tick {
+		t.Fatalf("reopened phase/cursor = %s/%d, want %s/%d", before.State.Phase, before.Cursor, game.PhasePlaying, next.Tick)
+	}
+	var count int
+	if err := store.db.QueryRowContext(ctx, `SELECT count(*) FROM match_events WHERE match_id = ?1`, string(id)).Scan(&count); err != nil {
+		t.Fatal(err)
+	}
+	if count != len(events) {
+		t.Fatalf("reopened event count = %d, want %d", count, len(events))
+	}
+	if marked, err := store.MarkInterrupted(ctx); err != nil || marked != 1 {
+		t.Fatalf("mark interrupted = %d, %v; want one match", marked, err)
 	}
 	row, err := store.LoadMatch(ctx, id)
 	if err != nil {
@@ -216,9 +272,6 @@ func TestMarkInterruptedFlags(t *testing.T) {
 
 // --- schema readiness ------------------------------------------------------
 
-// A ping only proves the socket is open. A server whose database has no tables
-// must not report itself ready, or an orchestrator keeps routing traffic at an
-// instance that cannot serve any of it.
 func TestCheckSchemaFailsOnAnEmptyDatabase(t *testing.T) {
 	store := integrationDBUnmigrated(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -263,7 +316,7 @@ func TestFailedMigrationLeavesNoRecord(t *testing.T) {
 	// The first migration is recorded; the failed one is not, and its table is
 	// absent because its transaction rolled back.
 	var recorded int
-	if err := store.pool.QueryRow(ctx,
+	if err := store.db.QueryRowContext(ctx,
 		`SELECT count(*) FROM schema_migrations WHERE version = 2`).Scan(&recorded); err != nil {
 		t.Fatal(err)
 	}
@@ -271,9 +324,8 @@ func TestFailedMigrationLeavesNoRecord(t *testing.T) {
 		t.Fatal("a failed migration must not be recorded as applied")
 	}
 	var brokenTables int
-	if err := store.pool.QueryRow(ctx,
-		`SELECT count(*) FROM information_schema.tables
-		  WHERE table_schema = current_schema() AND table_name = 'mig_broken'`).Scan(&brokenTables); err != nil {
+	if err := store.db.QueryRowContext(ctx,
+		`SELECT count(*) FROM sqlite_schema WHERE type = 'table' AND name = 'mig_broken'`).Scan(&brokenTables); err != nil {
 		t.Fatal(err)
 	}
 	if brokenTables != 0 {

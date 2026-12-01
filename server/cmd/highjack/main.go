@@ -50,14 +50,11 @@ func run() error {
 		"commit", version.Commit,
 	)
 
-	// Persistence is optional in v0.1: the server runs without a database
-	// for local frontend development. When configured, connectivity is
-	// established up front and reflected in /ready.
 	var store *persistence.Store
-	if cfg.DatabaseURL != "" {
+	if cfg.DatabasePath != "" {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
-		store, err = persistence.Connect(ctx, log, cfg.DatabaseURL)
+		store, err = persistence.Connect(ctx, log, cfg.DatabasePath)
 		if err != nil {
 			return fmt.Errorf("connect database: %w", err)
 		}
@@ -89,18 +86,12 @@ func run() error {
 			log.Info("schema already current")
 		}
 	} else {
-		log.Info("no database configured; persistence disabled (HIGHJACK_DATABASE_URL unset)")
+		log.Info("no database configured; persistence disabled (HIGHJACK_DATABASE_PATH unset)")
 	}
 
 	readiness := func(ctx context.Context) error {
 		if store == nil {
 			return nil // no dependencies to check yet
-		}
-		// A ping proves the socket is open, not that the schema is there. Check the
-		// schema too, so a database that lost its tables takes the instance out of
-		// rotation instead of failing every request.
-		if err := store.Ping(ctx); err != nil {
-			return err
 		}
 		return store.CheckSchema(ctx)
 	}

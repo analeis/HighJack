@@ -13,23 +13,23 @@ DEVELOPMENT ──▶ VALIDATED ──▶ VERIFIED ──▶ CERTIFIED ──▶
 
 ## Gate matrix
 
-| Category             | Gate                                                                                                         | Mandatory                             | Tool                                  |
-| -------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------- | ------------------------------------- |
-| Formatting           | no formatting diffs                                                                                          | ✔                                     | bun fmt --check, gofmt -l             |
-| Static analysis      | lint + vet + staticcheck clean                                                                               | ✔                                     | oxlint, go vet, staticcheck           |
-| Types                | typecheck clean                                                                                              | ✔                                     | tsc, astro check                      |
-| Unit tests           | all suites green                                                                                             | ✔                                     | vitest, go test                       |
-| Integration          | hermetic HTTP/WS/protocol suites green                                                                       | ✔                                     | go test                               |
-| Database integration | migration round-trip green                                                                                   | ○ optional until a deployment uses PG | go test (env-gated)                   |
-| Builds               | web · game · server binaries build                                                                           | ✔                                     | astro/vite/go build                   |
-| Assets               | naming, size ceilings, provenance manifest                                                                   | ✔                                     | scripts/check-assets.ts               |
-| Repository sanity    | structure, secrets scan, size caps, doc links                                                                | ✔                                     | scripts/repo-sanity.ts                |
-| Browser verification | routes render, navigation, no console errors, responsive smoke                                               | ✔                                     | Playwright                            |
-| Accessibility        | axe scans pass on key pages; keyboard-critical behavior tested                                               | ✔                                     | @axe-core/playwright + unit contracts |
-| Security sanity      | no committed secrets; security headers present; protocol input boundaries enforced                           | ✔                                     | repo-sanity + api/ws tests            |
-| Dependency sanity    | lockfile committed; `bun install` reproducible; no known-vulnerable deps; no known-vulnerable Go stdlib/deps | ✔                                     | `bun audit`, `govulncheck`            |
-| Concurrency          | server suite under the race detector, uncached                                                               | ✔                                     | `go test -race -count=1`              |
-| Deployment artifacts | Docker image builds; Cloudflare config valid                                                                 | ✔ at RELEASED step                    | infra checks                          |
+| Category             | Gate                                                                                                         | Mandatory          | Tool                                  |
+| -------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------ | ------------------------------------- |
+| Formatting           | no formatting diffs                                                                                          | ✔                  | bun fmt --check, gofmt -l             |
+| Static analysis      | lint + vet + staticcheck clean                                                                               | ✔                  | oxlint, go vet, staticcheck           |
+| Types                | typecheck clean                                                                                              | ✔                  | tsc, astro check                      |
+| Unit tests           | all suites green                                                                                             | ✔                  | vitest, go test                       |
+| Integration          | hermetic HTTP/WS/protocol suites green                                                                       | ✔                  | go test                               |
+| Database integration | SQLite migrations, transactions and restart checks                                                           | ✔                  | go test with temporary SQLite files   |
+| Builds               | web · game · server binaries build                                                                           | ✔                  | astro/vite/go build                   |
+| Assets               | naming, size ceilings, provenance manifest                                                                   | ✔                  | scripts/check-assets.ts               |
+| Repository sanity    | structure, secrets scan, size caps, doc links                                                                | ✔                  | scripts/repo-sanity.ts                |
+| Browser verification | routes render, navigation, no console errors, responsive smoke                                               | ✔                  | Playwright                            |
+| Accessibility        | axe scans pass on key pages; keyboard-critical behavior tested                                               | ✔                  | @axe-core/playwright + unit contracts |
+| Security sanity      | no committed secrets; security headers present; protocol input boundaries enforced                           | ✔                  | repo-sanity + api/ws tests            |
+| Dependency sanity    | lockfile committed; `bun install` reproducible; no known-vulnerable deps; no known-vulnerable Go stdlib/deps | ✔                  | `bun audit`, `govulncheck`            |
+| Concurrency          | server suite under the race detector, uncached                                                               | ✔                  | `go test -race -count=1`              |
+| Deployment artifacts | Docker image builds; Cloudflare config valid                                                                 | ✔ at RELEASED step | infra checks                          |
 
 ## Certification levels
 
@@ -58,10 +58,7 @@ report that named only `commit` could attest to a commit whose content was
 never tested, which is exactly how v0.2.0 shipped with a report naming an
 earlier commit than the tag it was released under.
 
-A skipped **mandatory** gate fails certification. Only genuinely
-environment-gated gates (currently just the PostgreSQL suite when no
-`HIGHJACK_TEST_DATABASE_URL` is configured) are optional, and they are
-recorded as `skipped`, never as `passed`.
+All 19 gates are mandatory. Certification requires `skippedGates: []`.
 
 ## Single definition of a gate
 
@@ -107,8 +104,6 @@ how the CI database step came to filter out the very tests it was meant to run.
 
 ## Current status
 
-- v0.2.25 targets **CERTIFIED** with all 19 gates passing on the exact tree the
-  report names. The database-integration gate is exercised against a real
-  PostgreSQL instance in CI and locally when `HIGHJACK_TEST_DATABASE_URL` is
-  set (see TESTING.md); a skipped optional gate is recorded as skipped, never
-  as passed.
+- v0.2.26 targets **CERTIFIED** with all 19 gates passing on the exact tree the
+  report names. The database and browser gates use real SQLite files in CI
+  and locally.

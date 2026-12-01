@@ -121,7 +121,7 @@ func TestALobbyRateLimitOfZeroDisablesTheLimit(t *testing.T) {
 func TestLoadReadsTheCoreEnvironment(t *testing.T) {
 	t.Setenv("HIGHJACK_ENV", "production")
 	t.Setenv("HIGHJACK_ADDR", "127.0.0.1:9999")
-	t.Setenv("HIGHJACK_DATABASE_URL", "postgres://example/db")
+	t.Setenv("HIGHJACK_DATABASE_PATH", "/local/highjack.sqlite")
 	t.Setenv("HIGHJACK_LOG_LEVEL", "warn")
 	t.Setenv("HIGHJACK_ALLOWED_ORIGINS", "http://a.example, http://b.example")
 
@@ -135,8 +135,8 @@ func TestLoadReadsTheCoreEnvironment(t *testing.T) {
 	if cfg.Addr != "127.0.0.1:9999" {
 		t.Fatalf("Addr = %q", cfg.Addr)
 	}
-	if cfg.DatabaseURL != "postgres://example/db" {
-		t.Fatalf("DatabaseURL = %q", cfg.DatabaseURL)
+	if cfg.DatabasePath != "/local/highjack.sqlite" {
+		t.Fatalf("DatabasePath = %q, want /local/highjack.sqlite", cfg.DatabasePath)
 	}
 	if cfg.LogLevel != "warn" {
 		t.Fatalf("LogLevel = %q", cfg.LogLevel)
@@ -170,14 +170,23 @@ func TestLoadRejectsAnOriginWithAPath(t *testing.T) {
 	}
 }
 
-func TestAnEmptyDatabaseURLDisablesPersistence(t *testing.T) {
+func TestAnEmptyDatabasePathDisablesPersistence(t *testing.T) {
 	t.Setenv("HIGHJACK_DATABASE_URL", "   ")
+	t.Setenv("HIGHJACK_DATABASE_PATH", "   ")
 	cfg, err := Load()
 	if err != nil {
 		t.Fatalf("load: %v", err)
 	}
-	if cfg.DatabaseURL != "" {
-		t.Fatalf("DatabaseURL = %q, want empty: a blank DSN means persistence is off", cfg.DatabaseURL)
+	if cfg.DatabasePath != "" {
+		t.Fatalf("DatabasePath = %q, want empty", cfg.DatabasePath)
+	}
+}
+
+func TestLegacyDatabaseURLIsRejected(t *testing.T) {
+	t.Setenv("HIGHJACK_DATABASE_URL", "postgres://example/db")
+	t.Setenv("HIGHJACK_DATABASE_PATH", "/local/highjack.sqlite")
+	if _, err := Load(); err == nil {
+		t.Fatal("a legacy PostgreSQL URL must stop startup even when a SQLite path is set")
 	}
 }
 

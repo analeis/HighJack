@@ -1,6 +1,6 @@
 # Backend Architecture
 
-> Status: v0.2.25 Board Loop. The HTTP surface, realtime transport,
+> Status: v0.2.26 Board Loop. The HTTP surface, realtime transport,
 > configuration, logging, persistence, and the authoritative match runtime
 > exist and are tested. Private multiplayer matches are playable end to end.
 > Account authentication is still not implemented.
@@ -22,7 +22,7 @@ server/
     │                      (match.go) · registry and capacity (registry.go)
     │                      · per-session rate limiter (ratelimiter.go)
     ├── realtime/          WebSocket transport + session/token binding
-    ├── persistence/       PostgreSQL pool + SQL migration runner
+    ├── persistence/       SQLite store + SQL migration runner
     └── version/           build metadata (ldflags-injected)
 ```
 
@@ -67,7 +67,7 @@ exits non-zero only on real failures.
 ## Configuration
 
 Environment-driven (`HIGHJACK_ENV`, `HIGHJACK_ADDR`,
-`HIGHJACK_DATABASE_URL`, `HIGHJACK_LOG_LEVEL`), loaded once at startup into
+`HIGHJACK_DATABASE_PATH`, `HIGHJACK_LOG_LEVEL`), loaded once at startup into
 an immutable struct that main wires explicitly into components. No global
 mutable state, no hidden reads. Invalid configuration refuses to boot.
 

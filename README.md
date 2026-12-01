@@ -4,7 +4,7 @@
 
 HighJack combines property/economic gameplay with optional systems: trading, auctions, gambling tables, minigames, treasure cards, and global events; all switchable per-match through a first-class game configuration.
 
-> **Status: v0.2.25 — playable board loop.** The backend, protocol, and tooling are
+> **Status: v0.2.26 — playable board loop.** The backend, protocol, and tooling are
 > the production foundation; the board loop is now a real, playable multiplayer
 > game. A match is a configurable ruleset executed by a deterministic
 > authoritative simulation: the server owns every dice roll, balance, and
@@ -65,7 +65,7 @@ go run ./server/cmd/highjack
 # → http://localhost:8080/health
 ```
 
-Full setup instructions (including PostgreSQL via Docker Compose): [`docs/development/SETUP.md`](docs/development/SETUP.md).
+Full setup instructions, including optional SQLite persistence: [`docs/development/SETUP.md`](docs/development/SETUP.md).
 
 ## Validation & certification
 

@@ -13,6 +13,22 @@ interface Entry {
 // Changelog entries, newest first. Keep in sync with git tags.
 const entries: Entry[] = [
   {
+    version: '0.2.26',
+    date: '2026-12-01',
+    title: 'Simpler match storage',
+    status: 'released',
+    highlights: [
+      {
+        label: 'One file for match data',
+        tone: 'gold',
+        items: [
+          'HighJack can save match data to a local SQLite file without a separate database service',
+          'Saved matches that were still open when the server stopped are marked interrupted when it restarts',
+        ],
+      },
+    ],
+  },
+  {
     version: '0.2.25',
     date: '2026-11-22',
     title: 'A guard that resolves, and a settled topology',

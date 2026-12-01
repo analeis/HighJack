@@ -61,9 +61,8 @@ func TestMigrationAddedLateIsRefused(t *testing.T) {
 
 	// The late migration must not have run.
 	var n int
-	if err := store.pool.QueryRow(ctx,
-		`SELECT count(*) FROM information_schema.tables
-		  WHERE table_schema = current_schema() AND table_name = 'mig_late_probe_v1'`).Scan(&n); err != nil {
+	if err := store.db.QueryRowContext(ctx,
+		`SELECT count(*) FROM sqlite_schema WHERE type = 'table' AND name = 'mig_late_probe_v1'`).Scan(&n); err != nil {
 		t.Fatal(err)
 	}
 	if n != 0 {
