@@ -54,7 +54,7 @@ highjack/
                    ┌────────┴────────┐
                    │                 │
               SQLite file       Redis (future — not deployed)
-         (persistent disk /data)
+           (ephemeral /tmp)
 ```
 
 - The two frontends and the backend deploy independently; the frontends are

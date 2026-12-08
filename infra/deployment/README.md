@@ -12,8 +12,8 @@
                             Render web service
                           Go server (single instance)
                                    │
-                            SQLite file on a
-                            persistent disk (/data)
+                            SQLite file
+                        (ephemeral, /tmp)
 ```
 
 The two frontends are static and deploy independently of the server. The
@@ -49,7 +49,7 @@ name in this table is configurable without touching code:
 | Website build  | `PUBLIC_GAME_URL` (GitHub var `HIGHJACK_GAME_URL`) | Link from `/game` to the deployed client          |
 | Game build     | `VITE_HIGHJACK_SERVER`                             | Server origin compiled into the client            |
 | Server runtime | `HIGHJACK_ENV=production`                          | Strict origin checking, JSON errors               |
-| Server runtime | `HIGHJACK_DATABASE_PATH=/data/highjack.sqlite`     | SQLite file on the disk                           |
+| Server runtime | `HIGHJACK_DATABASE_PATH=/tmp/highjack.sqlite`      | Ephemeral SQLite file                             |
 | Server runtime | `HIGHJACK_MIGRATIONS_DIR=/migrations`              | Migrations shipped in the image                   |
 | Server runtime | `HIGHJACK_ALLOWED_ORIGINS`                         | Exact web + game origins, comma-separated         |
 | Server runtime | `PORT` (injected by Render)                        | The server binds it when `HIGHJACK_ADDR` is unset |
@@ -73,16 +73,19 @@ Cloudflare dashboard. The account id is shown in the dashboard sidebar.
 ### 2. Render (same email, GitHub connected to `analeis/HighJack`)
 
 1. Create a Blueprint from this repository. Render reads `render.yaml` and
-   creates one Docker web service, a 1 GB disk at `/data`, and the environment
-   variables it declares.
+   creates one Docker web service and the environment variables it declares.
 2. Set `HIGHJACK_ALLOWED_ORIGINS` in the service dashboard once the two
    `pages.dev` origins exist, for example:
    `https://highjack-web.pages.dev,https://highjack-game.pages.dev`.
 3. Copy the service id (`srv-…`) from the dashboard.
 4. Create an API key under Account Settings → API Keys.
 
-The Starter plan is required: free web services cannot attach a disk, and an
-ephemeral filesystem loses the SQLite file on every restart.
+The service runs on Render's free plan. There is no persistent disk on
+purpose: a match lives for one game, and the server marks leftover matches
+interrupted when it restarts. Free instances spin down when idle, so the first
+request after a quiet period pays a cold start; during a game with connected
+players the instance stays up. Switch to `plan: starter` if always-on latency
+matters later.
 
 ### 3. GitHub (`analeis/HighJack`)
 
@@ -123,16 +126,15 @@ deploy, before a tag has been pushed.
 ## Operational notes
 
 - **One instance, always.** The boot sweep marks prior matches interrupted
-  without instance scoping; a second server against the same disk is
+  without instance scoping; a second server against the same database is
   unsupported. Do not scale the Render service.
-- **Disk.** SQLite lives at `/data/highjack.sqlite`. A deploy restarts the
-  service (a disk disables zero-downtime deploys), so live in-memory matches
-  end; the disk itself survives. The container runs as a non-root user, so the
-  mount must be writable by it; a startup error opening the database is an
-  ownership problem, not a migration problem.
-- **Backups.** The disk is a single copy. Snapshot it from the Render dashboard
-  before upgrades, and treat a periodic `sqlite3 .backup` export as future
-  work if match history matters.
+- **Ephemeral storage.** SQLite lives at `/tmp/highjack.sqlite` on the
+  instance filesystem. A restart, redeploy or spin-down discards it; live
+  matches end and are marked interrupted on boot. That is the intended
+  single-game lifecycle, not a data-loss bug. Finished history is not durable.
+- **No backups by design.** Nothing on the server is meant to outlive a game.
+  If match history ever becomes valuable, that is a new requirement and needs
+  a persistent disk plus an export policy.
 - **CORS.** In production an unset allow-list admits no browser origin. Set
   both the website and game origins exactly (`scheme://host`, no path).
 - **Rollback.** Cloudflare keeps previous deployments per project; Render keeps

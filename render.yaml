@@ -1,36 +1,37 @@
 # Render Blueprint for the HighJack game server.
 #
-# One web service, one instance, one SQLite file on a persistent disk. That is
-# the settled topology (v0.2.25): the boot-time sweep marks every match left
-# active by a previous process as interrupted, and it has no instance or lease
-# scoping, so two instances against one database are never correct.
+# One web service, one instance. That is the settled topology (v0.2.25): the
+# boot-time sweep marks every match left active by a previous process as
+# interrupted, and it has no instance or lease scoping, so two instances
+# against one database are never correct.
 #
-# The service is created once from this file in the Render dashboard. After
-# that, deploys come from .github/workflows/deploy-server.yml; autoDeploy is
-# off so a push cannot race the workflow.
+# No persistent disk: match durability across restarts is not a goal. A match
+# lives in memory for a single game, is marked interrupted if the process
+# restarts, and is reclaimed when every client disconnects. SQLite on the
+# instance's ephemeral filesystem still exercises the real persistence path
+# within one process lifetime; losing the file on restart loses only finished
+# history. Move to `plan: starter` with a disk later if that changes.
 #
-# The onrender.com hostname is global, so `highjack-server` may be taken. If
-# Render assigns a different name, use that URL for HIGHJACK_SERVER_URL and for
-# HIGHJACK_ALLOWED_ORIGINS on the client side.
+# The service is created from this file through a Render Blueprint. Deploys
+# come from .github/workflows/deploy-server.yml; autoDeploy is off so a push
+# cannot race the workflow.
 services:
   - type: web
     name: highjack-server
     runtime: docker
-    plan: starter
+    plan: free
     region: oregon
     dockerfilePath: ./infra/docker/Dockerfile.server
     dockerContext: .
     healthCheckPath: /ready
     autoDeploy: false
-    disk:
-      name: highjack-data
-      mountPath: /data
-      sizeGB: 1
     envVars:
       - key: HIGHJACK_ENV
         value: production
+      # Ephemeral by design. The path exists on every instance; nothing is
+      # expected to survive a restart.
       - key: HIGHJACK_DATABASE_PATH
-        value: /data/highjack.sqlite
+        value: /tmp/highjack.sqlite
       - key: HIGHJACK_MIGRATIONS_DIR
         value: /migrations
       # Set in the Render dashboard once the two Cloudflare Pages origins
