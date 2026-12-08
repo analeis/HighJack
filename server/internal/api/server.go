@@ -17,6 +17,7 @@ import (
 	"github.com/analeis/highjack/server/internal/config"
 	"github.com/analeis/highjack/server/internal/logging"
 	"github.com/analeis/highjack/server/internal/match"
+	"github.com/analeis/highjack/server/internal/metrics"
 	"github.com/analeis/highjack/server/internal/realtime"
 )
 
@@ -40,15 +41,20 @@ type Server struct {
 	// transport already rate-limits actions; the HTTP lobby did not, and it is
 	// an unauthenticated path that creates a board and a durable row per match.
 	lobbyLimiter *match.RateLimiter
+
+	// metrics is optional. A nil registry records nothing; the middleware is
+	// instrumented unconditionally and the registry is nil-safe.
+	metrics *metrics.Registry
 }
 
 // New builds the API server. readiness may be nil. base is the process
 // logger; request logs derive from it with a requestId field attached.
-func New(cfg *config.Config, base *slog.Logger, readiness func(context.Context) error) *Server {
+func New(cfg *config.Config, base *slog.Logger, readiness func(context.Context) error, m *metrics.Registry) *Server {
 	s := &Server{
 		cfg:       cfg,
 		log:       base,
 		readiness: readiness,
+		metrics:   m,
 	}
 	if cfg.LobbyRateLimit > 0 {
 		s.lobbyLimiter = match.NewRateLimiter(cfg.LobbyRateLimit, cfg.LobbyRateWindow)
@@ -76,6 +82,13 @@ func (s *Server) routes() {
 // the middleware chain (request ids, recovery, logging).
 func (s *Server) MountRealtime(h *realtime.Handler) {
 	h.Register(s.router)
+}
+
+// MountDiagnostics attaches the private diagnostics console under /_diag/.
+// The handler owns its own authentication and headers; this only gives it a
+// prefix on the same listener, because a deployed instance exposes one port.
+func (s *Server) MountDiagnostics(h http.Handler) {
+	s.router.Handle("/_diag/", h)
 }
 
 // Handler exposes the fully wrapped HTTP handler (middleware chain
@@ -213,7 +226,12 @@ func (s *Server) accessLog(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
 		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
+		s.metrics.Add("http.in_flight", 1)
 		next.ServeHTTP(rec, r)
+		s.metrics.Add("http.in_flight", -1)
+		s.metrics.Inc("http.requests")
+		s.metrics.Inc(fmt.Sprintf("http.status.%d", rec.status))
+		s.metrics.Observe("http.duration_ms", time.Since(start).Milliseconds())
 		logging.FromContext(r.Context()).Info("http request",
 			"method", r.Method,
 			"path", r.URL.Path,

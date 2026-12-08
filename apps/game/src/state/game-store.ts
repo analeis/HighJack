@@ -9,6 +9,7 @@
  * rather than drifting.
  */
 import { createSignal } from 'solid-js';
+import { validateConfig } from '@highjack/protocol';
 import type {
   ActionType,
   MatchPhase,
@@ -21,6 +22,10 @@ import type { ConnectionStatus } from '../net/connection.ts';
 export interface UiPlayer {
   id: string;
   name: string;
+  /** Allowlisted identity mark id, e.g. "chip". */
+  icon: string;
+  /** Allowlisted player hue id, e.g. "brass". */
+  color: string;
   seat: number;
   money: number;
   status: 'active' | 'eliminated' | 'disconnected';
@@ -80,6 +85,9 @@ export interface GameView {
 const [localPlayerId, setLocalPlayerId] = createSignal('');
 const [view, setView] = createSignal<GameView | null>(null);
 const [status, setStatus] = createSignal<ConnectionStatus>('idle');
+// Wall-clock of the last frame accepted from the server. Presentation only:
+// it lets the lobby say how fresh its view is without inventing a latency.
+const [lastMessageAt, setLastMessageAt] = createSignal(0);
 const [statusDetail, setStatusDetail] = createSignal<string>('');
 const [lastError, setLastError] = createSignal<string>('');
 const [pendingAction, setPendingAction] = createSignal(false);
@@ -103,6 +111,8 @@ function toView(
     players: snapshot.players.map((p) => ({
       id: p.playerId,
       name: p.name,
+      icon: p.icon,
+      color: p.color,
       seat: p.seat,
       money: p.money,
       status: p.status,
@@ -185,6 +195,7 @@ export function applySnapshot(
   nextSeq: number,
   resync: boolean,
 ): void {
+  setLastMessageAt(Date.now());
   setView((prev) => {
     // A snapshot older than what we hold must never overwrite it. The server
     // publishes a transition's events and then acks the action, and a peer's
@@ -237,6 +248,7 @@ function markApplied(tick: number): void {
  * Start, and no snapshot is sent for another player's action.
  */
 export function applyLegalActions(actions: readonly ActionType[]): void {
+  setLastMessageAt(Date.now());
   setView((prev) => (prev ? { ...prev, legalActions: actions } : prev));
 }
 
@@ -249,6 +261,7 @@ export function applyLegalActions(actions: readonly ActionType[]): void {
  */
 export function applyEvents(events: readonly { tick: number; event: GameEvent }[]): void {
   if (events.length === 0) return;
+  setLastMessageAt(Date.now());
   // A transition arrives as one batch whose events all share a tick, so the first
   // entry's tick is the batch's identity.
   const batchTick = events[0]!.tick;
@@ -294,6 +307,8 @@ function reduceEvent(state: GameView, event: GameEvent): GameView {
           {
             id: event.playerId,
             name: event.name,
+            icon: event.icon,
+            color: event.color,
             seat: event.seat,
             money: event.startingMoney,
             status: 'active',
@@ -309,6 +324,28 @@ function reduceEvent(state: GameView, event: GameEvent): GameView {
         p.id === event.playerId ? { ...p, ready: event.ready } : p,
       );
       break;
+    case 'player_profile_changed':
+      state.players = state.players.map((p) =>
+        p.id === event.playerId
+          ? { ...p, name: event.name, icon: event.icon, color: event.color }
+          : p,
+      );
+      break;
+    case 'match_configured': {
+      // The server revalidated the ruleset before applying it; the client
+      // checks again so a malformed frame can never reach the UI. The reset
+      // mirrors the engine transition: new starting chips, everyone at Start,
+      // nobody ready.
+      if (!validateConfig(event.config).ok) break;
+      state.config = event.config;
+      state.players = state.players.map((p) => ({
+        ...p,
+        money: event.config.startingMoney,
+        position: 0,
+        ready: false,
+      }));
+      break;
+    }
     case 'player_left':
     case 'player_eliminated':
     case 'player_bankrupt':
@@ -414,6 +451,7 @@ export function myHoldings(state: GameView | null): UiSpace[] {
 export const gameStore = {
   view,
   status,
+  lastMessageAt,
   statusDetail,
   lastError,
   pendingAction,
@@ -441,6 +479,7 @@ export const gameStore = {
   reset: () => {
     setView(null);
     setCursor(0);
+    setLastMessageAt(0);
     setResynced(false);
     setLastError('');
     setPendingAction(false);

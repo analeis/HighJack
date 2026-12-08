@@ -66,6 +66,11 @@ type Config struct {
 
 	// LobbyRateWindow is the sliding window the lobby rate limit applies over.
 	LobbyRateWindow time.Duration
+
+	// DiagnosticsToken is the Basic-auth password for the /_diag/ console.
+	// Empty disables the console: the route is not mounted at all, so it
+	// answers 404 rather than advertising an unauthenticated surface.
+	DiagnosticsToken string
 }
 
 // Load resolves configuration from environment variables with sane,
@@ -75,6 +80,7 @@ type Config struct {
 //	HIGHJACK_ADDR           listen address                    (default :$PORT, else :8080)
 //	HIGHJACK_DATABASE_PATH  SQLite file path                  (default "" = disabled)
 //	HIGHJACK_LOG_LEVEL      debug|info|warn|error             (default info)
+//	HIGHJACK_DIAGNOSTICS_TOKEN  Basic-auth password for /_diag/ (default "" = off)
 func Load() (*Config, error) {
 	if strings.TrimSpace(os.Getenv("HIGHJACK_DATABASE_URL")) != "" {
 		return nil, fmt.Errorf("config: HIGHJACK_DATABASE_URL is no longer supported; preserve/export your PostgreSQL data, unset it, and set HIGHJACK_DATABASE_PATH to a SQLite file")
@@ -84,6 +90,7 @@ func Load() (*Config, error) {
 		Addr:              getenv("HIGHJACK_ADDR", defaultAddr()),
 		DatabasePath:      strings.TrimSpace(os.Getenv("HIGHJACK_DATABASE_PATH")),
 		LogLevel:          getenv("HIGHJACK_LOG_LEVEL", "info"),
+		DiagnosticsToken:  strings.TrimSpace(os.Getenv("HIGHJACK_DIAGNOSTICS_TOKEN")),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      15 * time.Second,

@@ -46,7 +46,7 @@ export function MobileNav(props: { items: NavItem[]; currentPath: string }) {
         aria-controls={panelId}
         aria-label={open() ? 'Close menu' : 'Open menu'}
         onClick={toggle}
-        class="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-md border border-line-subtle bg-surface-raised text-cream-100"
+        class="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-md border border-line-ink-subtle bg-transparent text-ink-900"
       >
         <svg
           viewBox="0 0 24 24"
@@ -67,7 +67,7 @@ export function MobileNav(props: { items: NavItem[]; currentPath: string }) {
         <nav
           id={panelId}
           aria-label="Mobile"
-          class="absolute inset-x-0 top-full z-40 mt-2 border-y border-line-subtle bg-felt-800/95 px-4 py-3 shadow-raised backdrop-blur"
+          class="absolute inset-x-0 top-full z-40 mt-2 border-y border-line-ink-subtle bg-paper-100 px-4 py-3 shadow-raised backdrop-blur"
         >
           <ul class="flex flex-col gap-1">
             <For each={props.items}>
@@ -79,8 +79,8 @@ export function MobileNav(props: { items: NavItem[]; currentPath: string }) {
                     aria-current={props.currentPath === item.href ? 'page' : undefined}
                     class={`relative block rounded-md px-3 py-2.5 text-sm font-semibold ${
                       props.currentPath === item.href
-                        ? 'text-cream-100 after:absolute after:bottom-1.5 after:left-3 after:h-px after:w-6 after:bg-gold-500'
-                        : 'text-muted-400 hover:bg-felt-700 hover:text-cream-100'
+                        ? 'text-ink-900 after:absolute after:bottom-1.5 after:left-3 after:h-px after:w-6 after:bg-brass-600'
+                        : 'text-stone-600 hover:bg-ink-900/5 hover:text-ink-900'
                     }`}
                   >
                     {item.label}

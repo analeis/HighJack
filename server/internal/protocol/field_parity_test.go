@@ -43,19 +43,21 @@ const eventsTS = "events.ts"
 // that produces it. The sample is populated by reflection before it is
 // encoded, so every field — including the `omitempty` ones — is present.
 var eventSamples = map[string]game.Event{
-	"player_joined":        &game.PlayerJoinedEvent{},
-	"player_left":          &game.PlayerLeftEvent{},
-	"player_ready_changed": &game.PlayerReadyChangedEvent{},
-	"game_started":         &game.GameStartedEvent{},
-	"player_eliminated":    &game.PlayerEliminatedEvent{},
-	"game_ended":           &game.GameEndedEvent{},
-	"dice_rolled":          &game.DiceRolledEvent{},
-	"property_bought":      &game.PropertyBoughtEvent{},
-	"buy_declined":         &game.BuyDeclinedEvent{},
-	"rent_paid":            &game.RentPaidEvent{},
-	"bank_transfer":        &game.BankTransferEvent{},
-	"player_bankrupt":      &game.PlayerBankruptEvent{},
-	"turn_advanced":        &game.TurnAdvancedEvent{},
+	"player_joined":          &game.PlayerJoinedEvent{},
+	"player_left":            &game.PlayerLeftEvent{},
+	"player_ready_changed":   &game.PlayerReadyChangedEvent{},
+	"player_profile_changed": &game.PlayerProfileChangedEvent{},
+	"match_configured":       &game.MatchConfiguredEvent{},
+	"game_started":           &game.GameStartedEvent{},
+	"player_eliminated":      &game.PlayerEliminatedEvent{},
+	"game_ended":             &game.GameEndedEvent{},
+	"dice_rolled":            &game.DiceRolledEvent{},
+	"property_bought":        &game.PropertyBoughtEvent{},
+	"buy_declined":           &game.BuyDeclinedEvent{},
+	"rent_paid":              &game.RentPaidEvent{},
+	"bank_transfer":          &game.BankTransferEvent{},
+	"player_bankrupt":        &game.PlayerBankruptEvent{},
+	"turn_advanced":          &game.TurnAdvancedEvent{},
 }
 
 // tsEventFields extracts, for each event interface in events.ts, the event type
@@ -233,7 +235,8 @@ func TestEveryEventTypeIsCovered(t *testing.T) {
 			len(ts), len(eventSamples))
 	}
 	for _, want := range []string{
-		"player_joined", "player_left", "player_ready_changed", "game_started",
+		"player_joined", "player_left", "player_ready_changed", "player_profile_changed",
+		"match_configured", "game_started",
 		"player_eliminated", "game_ended", "dice_rolled", "property_bought",
 		"buy_declined", "rent_paid", "bank_transfer", "player_bankrupt",
 		"turn_advanced",

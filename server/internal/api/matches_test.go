@@ -35,7 +35,7 @@ func matchServer(t *testing.T, registry *match.Registry) *Server {
 		IdleTimeout:       time.Second,
 		ShutdownTimeout:   time.Second,
 	}
-	srv := New(cfg, slog.New(slog.DiscardHandler), nil)
+	srv := New(cfg, slog.New(slog.DiscardHandler), nil, nil)
 	srv.MountMatches(registry)
 	return srv
 }
@@ -109,7 +109,7 @@ func TestLobbyIsRateLimited(t *testing.T) {
 		LobbyRateLimit:    3,
 		LobbyRateWindow:   time.Minute,
 	}
-	srv := New(cfg, slog.New(slog.DiscardHandler), nil)
+	srv := New(cfg, slog.New(slog.DiscardHandler), nil, nil)
 	srv.MountMatches(registry)
 
 	for i := 0; i < 3; i++ {
@@ -151,7 +151,7 @@ func TestLobbyRateLimitIsPerClientAddress(t *testing.T) {
 		LobbyRateLimit:    2,
 		LobbyRateWindow:   time.Minute,
 	}
-	srv := New(cfg, slog.New(slog.DiscardHandler), nil)
+	srv := New(cfg, slog.New(slog.DiscardHandler), nil, nil)
 	srv.MountMatches(registry)
 
 	post := func(addr string) int {

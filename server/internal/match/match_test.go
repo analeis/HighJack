@@ -1325,3 +1325,55 @@ func TestRegistryWithoutStoreBehavesAsUnconfigured(t *testing.T) {
 		t.Fatalf("mark interrupted without persistence: %v", err)
 	}
 }
+
+// A host rules change must reach the engine, not just the match's own config
+// field: the next action and the next snapshot both have to run under it.
+func TestHostRulesChangeTakesEffectInTheLobby(t *testing.T) {
+	f := newFixture(t)
+	bindReady(t, f, "s1", f.tok1, &recordingSink{})
+	bindReady(t, f, "s2", f.tok2, &recordingSink{})
+	ctx := context.Background()
+
+	next := game.DefaultConfig()
+	next.StartingMoney = 900
+	next.Trading.Enabled = true
+
+	res, err := f.m.ApplyAction(ctx, "s1", 1, game.ConfigureMatchAction{Config: next})
+	if err != nil {
+		t.Fatalf("host configure: %v", err)
+	}
+	if res.Err != nil {
+		t.Fatalf("host configure rejected: %v", res.Err)
+	}
+	if got := f.m.Config().StartingMoney; got != 900 {
+		t.Fatalf("match config starting money = %d, want 900", got)
+	}
+	if got := f.m.engine.Config().StartingMoney; got != 900 {
+		t.Fatalf("engine config starting money = %d: the engine kept the old rules", got)
+	}
+
+	// A non-host is refused, and a refused action does not consume its seq.
+	res, err = f.m.ApplyAction(ctx, "s2", 1, game.ConfigureMatchAction{Config: game.DefaultConfig()})
+	if err != nil {
+		t.Fatalf("non-host configure transport error: %v", err)
+	}
+	if res.Err == nil {
+		t.Fatal("a non-host must not change the rules")
+	}
+
+	// Ready again and start: the new starting chips appear in the snapshot.
+	if _, err := f.m.ApplyAction(ctx, "s1", 2, game.PlayerReadyAction{Ready: true}); err != nil {
+		t.Fatalf("ready p1: %v", err)
+	}
+	if _, err := f.m.ApplyAction(ctx, "s2", 1, game.PlayerReadyAction{Ready: true}); err != nil {
+		t.Fatalf("ready p2: %v", err)
+	}
+	if _, err := f.m.ApplyAction(ctx, "s1", 3, game.GameStartAction{}); err != nil {
+		t.Fatalf("start: %v", err)
+	}
+	for _, p := range f.m.Snapshot().Players {
+		if p.Money != 900 {
+			t.Fatalf("%s money = %d, want the configured 900", p.Name, p.Money)
+		}
+	}
+}

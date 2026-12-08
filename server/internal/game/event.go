@@ -4,19 +4,21 @@ package game
 type EventType string
 
 const (
-	EventPlayerJoined       EventType = "player_joined"
-	EventPlayerLeft         EventType = "player_left"
-	EventPlayerReadyChanged EventType = "player_ready_changed"
-	EventGameStarted        EventType = "game_started"
-	EventPlayerEliminated   EventType = "player_eliminated"
-	EventGameEnded          EventType = "game_ended"
-	EventDiceRolled         EventType = "dice_rolled"
-	EventPropertyBought     EventType = "property_bought"
-	EventBuyDeclined        EventType = "buy_declined"
-	EventRentPaid           EventType = "rent_paid"
-	EventBankTransfer       EventType = "bank_transfer"
-	EventPlayerBankrupt     EventType = "player_bankrupt"
-	EventTurnAdvanced       EventType = "turn_advanced"
+	EventPlayerJoined         EventType = "player_joined"
+	EventPlayerLeft           EventType = "player_left"
+	EventPlayerReadyChanged   EventType = "player_ready_changed"
+	EventPlayerProfileChanged EventType = "player_profile_changed"
+	EventMatchConfigured      EventType = "match_configured"
+	EventGameStarted          EventType = "game_started"
+	EventPlayerEliminated     EventType = "player_eliminated"
+	EventGameEnded            EventType = "game_ended"
+	EventDiceRolled           EventType = "dice_rolled"
+	EventPropertyBought       EventType = "property_bought"
+	EventBuyDeclined          EventType = "buy_declined"
+	EventRentPaid             EventType = "rent_paid"
+	EventBankTransfer         EventType = "bank_transfer"
+	EventPlayerBankrupt       EventType = "player_bankrupt"
+	EventTurnAdvanced         EventType = "turn_advanced"
 )
 
 // Event is a fact about a state transition. Events describe what changed;
@@ -39,6 +41,8 @@ type PlayerJoinedEvent struct {
 	eventBase
 	PlayerID      PlayerID `json:"playerId"`
 	Name          string   `json:"name"`
+	Icon          string   `json:"icon"`
+	Color         string   `json:"color"`
 	Seat          Seat     `json:"seat"`
 	StartingMoney Money    `json:"startingMoney"`
 }
@@ -60,6 +64,30 @@ type PlayerReadyChangedEvent struct {
 }
 
 func (PlayerReadyChangedEvent) Type() EventType { return EventPlayerReadyChanged }
+
+// PlayerProfileChangedEvent reports a lobby identity change. It carries the
+// whole new identity so a replay can reconstruct the action from the log.
+type PlayerProfileChangedEvent struct {
+	eventBase
+	PlayerID PlayerID `json:"playerId"`
+	Name     string   `json:"name"`
+	Icon     string   `json:"icon"`
+	Color    string   `json:"color"`
+}
+
+func (PlayerProfileChangedEvent) Type() EventType { return EventPlayerProfileChanged }
+
+// MatchConfiguredEvent reports a host's lobby rules change. The full config is
+// in the payload: the event log must be sufficient to replay the match, and a
+// hash alone cannot reconstruct the ruleset.
+type MatchConfiguredEvent struct {
+	eventBase
+	PlayerID   PlayerID   `json:"playerId"`
+	Config     GameConfig `json:"config"`
+	ConfigHash string     `json:"configHash"`
+}
+
+func (MatchConfiguredEvent) Type() EventType { return EventMatchConfigured }
 
 type GameStartedEvent struct {
 	eventBase
@@ -166,6 +194,8 @@ func AllEventTypes() []EventType {
 		EventPlayerJoined,
 		EventPlayerLeft,
 		EventPlayerReadyChanged,
+		EventPlayerProfileChanged,
+		EventMatchConfigured,
 		EventGameStarted,
 		EventPlayerEliminated,
 		EventGameEnded,

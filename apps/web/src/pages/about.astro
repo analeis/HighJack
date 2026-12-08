@@ -1,79 +1,82 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+
+const stack = [
+  { name: 'Astro + SolidJS', role: 'Static website; Solid islands where interaction earns it.' },
+  { name: 'PixiJS', role: 'The board and pieces, drawn from server state.' },
+  { name: 'Go', role: 'The rules engine and the WebSocket server in one process.' },
+  { name: 'Bun', role: 'One toolchain for the workspaces, tests and builds.' },
+];
 ---
 
 <BaseLayout
   title="About — HighJack"
   description="Why HighJack exists: a configurable, deterministic, multiplayer board game built in the open."
 >
-  <header class="border-b border-line-subtle pb-12">
-    <h1 class="m-0 font-display text-4xl sm:text-5xl">About HighJack</h1>
-    <p class="mb-0 mt-5 max-w-2xl text-lg leading-relaxed text-muted-400">
-      Most property-board games come with one fixed rulebook. HighJack lets the table choose its
-      own rules before the first roll.
+  <header class="border-b border-line-ink-subtle pb-12">
+    <p class="m-0 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.18em] text-stone-500">
+      <span class="h-px w-8 bg-brass-600" aria-hidden="true"></span>
+      About
     </p>
+    <h1 class="mb-0 mt-6 max-w-3xl font-display text-4xl leading-[1.02] text-ink-900 sm:text-5xl">
+      Most board games hand you a rulebook.
+      <em class="not-italic text-brass-700">We hand you the table.</em>
+    </h1>
   </header>
 
-  <section class="border-b border-line-subtle py-14" aria-label="Project story">
-    <div class="max-w-3xl space-y-5 text-base leading-relaxed text-muted-400">
-      <p class="m-0">
-        The name is a nod to hitting the jackpot and taking it from someone else. It is play money
-        only. The game is about making calculated risks with people you know.
-      </p>
-      <p class="m-0">
-        The current release is one table: dice, property, rent, tax and bankruptcy. The engine
-        decides every outcome on the server from a seeded stream, so the same actions always lead
-        to the same match. That makes results checkable and keeps the browser honest.
-      </p>
-      <p class="m-0">
-        Further systems are designed but not playable yet. Each one is marked with its status on
-        the
-        <a class="text-gold-400 underline underline-offset-2 hover:text-cream-100" href="/features"
-          >features page</a
-        >.
-      </p>
+  <section class="border-b border-line-ink-subtle py-14" aria-label="Project story">
+    <div class="grid gap-8 md:grid-cols-[0.7fr_1.3fr] md:gap-14">
+      <h2 class="m-0 font-display text-2xl text-ink-900">The idea</h2>
+      <div class="max-w-2xl space-y-5 text-base leading-relaxed text-stone-600">
+        <p class="m-0">
+          The name is a nod to hitting the jackpot and taking it from someone else. It is play
+          money only: the game is about calculated risks with people you know.
+        </p>
+        <p class="m-0">
+          HighJack lets the table choose its own rules before the first roll. The current release
+          is one table: dice, property, rent, tax and bankruptcy. The engine decides every outcome
+          on the server from a seeded stream, so the same actions always lead to the same match.
+          That makes results checkable and keeps the browser honest.
+        </p>
+        <p class="m-0">
+          Further systems are designed but not playable yet. Each one is marked with its status on
+          the
+          <a class="text-brass-700 underline underline-offset-4 hover:text-ink-900" href="/features"
+            >features page</a
+          >.
+        </p>
+      </div>
     </div>
   </section>
 
-  <section class="border-b border-line-subtle py-14" aria-labelledby="stack-title">
-    <h2 id="stack-title" class="m-0 font-display text-2xl text-cream-100 sm:text-3xl">Built with</h2>
-    <div class="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-      <article class="border-t border-line-subtle pt-4">
-        <h3 class="m-0 font-display text-base font-semibold text-cream-100">Astro and SolidJS</h3>
-        <p class="mb-0 mt-2 text-sm text-muted-400">
-          The website is static HTML. The game client is a Solid app.
-        </p>
-      </article>
-      <article class="border-t border-line-subtle pt-4">
-        <h3 class="m-0 font-display text-base font-semibold text-cream-100">PixiJS</h3>
-        <p class="mb-0 mt-2 text-sm text-muted-400">The board is drawn on a canvas.</p>
-      </article>
-      <article class="border-t border-line-subtle pt-4">
-        <h3 class="m-0 font-display text-base font-semibold text-cream-100">Go</h3>
-        <p class="mb-0 mt-2 text-sm text-muted-400">
-          The rules engine and the WebSocket server run in one process.
-        </p>
-      </article>
-      <article class="border-t border-line-subtle pt-4">
-        <h3 class="m-0 font-display text-base font-semibold text-cream-100">Bun</h3>
-        <p class="mb-0 mt-2 text-sm text-muted-400">
-          One toolchain for the workspaces, tests and builds.
-        </p>
-      </article>
+  <section class="border-b border-line-ink-subtle py-14" aria-labelledby="stack-title">
+    <div class="grid gap-8 md:grid-cols-[0.7fr_1.3fr] md:gap-14">
+      <h2 id="stack-title" class="m-0 font-display text-2xl text-ink-900">Built with</h2>
+      <ul class="m-0 list-none divide-y divide-line-ink-subtle p-0">
+        {
+          stack.map((item) => (
+            <li class="grid gap-2 py-4 first:pt-0 last:pb-0 sm:grid-cols-[10rem_1fr] sm:items-baseline">
+              <h3 class="m-0 font-display text-lg text-ink-900">{item.name}</h3>
+              <p class="m-0 text-sm leading-relaxed text-stone-600">{item.role}</p>
+            </li>
+          ))
+        }
+      </ul>
     </div>
   </section>
 
   <section class="py-14" aria-label="Open source">
-    <h2 class="m-0 font-display text-lg font-semibold text-cream-100">Open source</h2>
-    <p class="mb-0 mt-3 max-w-3xl text-sm leading-relaxed text-muted-400">
-      The engine, protocol, tooling and this site are MIT-licensed at
-      <a
-        href="https://github.com/analeis/highjack"
-        class="text-gold-400 underline underline-offset-2 hover:text-cream-100"
-      >
-        github.com/analeis/highjack
-      </a>
-      . The architecture notes and audit history are in the repository.
-    </p>
+    <div class="grid gap-8 md:grid-cols-[0.7fr_1.3fr] md:gap-14">
+      <h2 class="m-0 font-display text-2xl text-ink-900">Open source</h2>
+      <p class="m-0 max-w-2xl text-base leading-relaxed text-stone-600">
+        The engine, protocol, tooling and this site are MIT-licensed at
+        <a
+          href="https://github.com/analeis/highjack"
+          class="text-brass-700 underline underline-offset-4 hover:text-ink-900"
+        >
+          github.com/analeis/highjack</a
+        >. The architecture notes and audit history are in the repository.
+      </p>
+    </div>
   </section>
 </BaseLayout>

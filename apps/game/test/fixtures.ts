@@ -6,6 +6,8 @@ export function player(over: Partial<UiPlayer> = {}): UiPlayer {
   return {
     id: 'p1',
     name: 'Ace',
+    icon: 'chip',
+    color: 'brass',
     seat: 0,
     money: 1500,
     status: 'active',

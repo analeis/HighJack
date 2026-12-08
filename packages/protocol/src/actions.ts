@@ -14,6 +14,8 @@ export const ACTION_TYPES = [
   'player_join',
   'player_leave',
   'player_ready',
+  'player_profile',
+  'configure_match',
   'game_start',
   'roll_dice',
   'buy_property',
@@ -40,6 +42,26 @@ export interface PlayerLeaveAction extends ActionBase {
 export interface PlayerReadyAction extends ActionBase {
   readonly type: 'player_ready';
   readonly ready: boolean;
+}
+
+/**
+ * Change your own lobby identity: display name, allowlisted icon and color.
+ * Each member edits only their own.
+ */
+export interface PlayerProfileAction extends ActionBase {
+  readonly type: 'player_profile';
+  readonly name: string;
+  readonly icon: string;
+  readonly color: string;
+}
+
+/**
+ * Replace the table's rules while still in the lobby. Host only; the server
+ * revalidates the whole config and clears every ready flag.
+ */
+export interface ConfigureMatchAction extends ActionBase {
+  readonly type: 'configure_match';
+  readonly config: unknown;
 }
 
 export interface GameStartAction extends ActionBase {
@@ -70,6 +92,8 @@ export type GameAction =
   | PlayerJoinAction
   | PlayerLeaveAction
   | PlayerReadyAction
+  | PlayerProfileAction
+  | ConfigureMatchAction
   | GameStartAction
   | RollDiceAction
   | BuyPropertyAction
@@ -96,6 +120,20 @@ export function isPlayerLeaveAction(value: unknown): value is PlayerLeaveAction 
 export function isPlayerReadyAction(value: unknown): value is PlayerReadyAction {
   if (!isRecord(value)) return false;
   return value['type'] === 'player_ready' && typeof value['ready'] === 'boolean';
+}
+
+export function isPlayerProfileAction(value: unknown): value is PlayerProfileAction {
+  if (!isRecord(value)) return false;
+  return (
+    value['type'] === 'player_profile' &&
+    typeof value['name'] === 'string' &&
+    typeof value['icon'] === 'string' &&
+    typeof value['color'] === 'string'
+  );
+}
+
+export function isConfigureMatchAction(value: unknown): value is ConfigureMatchAction {
+  return isRecord(value) && value['type'] === 'configure_match' && isRecord(value['config']);
 }
 
 export function isGameStartAction(value: unknown): value is GameStartAction {

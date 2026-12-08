@@ -42,8 +42,12 @@ func LegalActions(state *GameState, cfg *GameConfig, actor PlayerID) []ActionTyp
 			// the action, and left a player who inherited the host role with no way
 			// to withdraw from a match they no longer wanted to play.
 			add(ActionPlayerReady)
-			if p.IsHost && canStart(state, cfg) {
-				add(ActionGameStart)
+			add(ActionPlayerProfile)
+			if p.IsHost {
+				add(ActionConfigureMatch)
+				if canStart(state, cfg) {
+					add(ActionGameStart)
+				}
 			}
 		case PhasePlaying:
 			add(ActionPlayerLeave)

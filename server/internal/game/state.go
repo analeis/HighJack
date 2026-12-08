@@ -13,14 +13,17 @@ func (p Player) PositionInBounds(n int) bool { return p.Position >= 0 && p.Posit
 // Player is a participant in a match. Position is the board-space index;
 // meaningful only while PhasePlaying.
 type Player struct {
-	ID       PlayerID     `json:"playerId"`
-	Name     string       `json:"name"`
-	Seat     Seat         `json:"seat"`
-	Money    Money        `json:"money"`
-	Status   PlayerStatus `json:"status"`
-	Ready    bool         `json:"ready"`
-	IsHost   bool         `json:"isHost"`
-	Position int          `json:"position"`
+	ID     PlayerID     `json:"playerId"`
+	Name   string       `json:"name"`
+	Icon   string       `json:"icon"`
+	Color  string       `json:"color"`
+	Seat   Seat         `json:"seat"`
+	Money  Money        `json:"money"`
+	Status PlayerStatus `json:"status"`
+	Ready  bool         `json:"ready"`
+	IsHost bool         `json:"isHost"`
+	// Position indexes Board.Spaces.
+	Position int `json:"position"`
 }
 
 // Active reports whether the player can act right now.

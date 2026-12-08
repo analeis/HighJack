@@ -1,0 +1,317 @@
+/*
+ * HighJack diagnostics console.
+ *
+ * Same material language as the product, with no build step and no external
+ * font: this page is served by the Go process it describes, so it must stay
+ * cheap and self-contained. Ink ground, paper text, one brass accent.
+ */
+:root {
+  color-scheme: dark;
+  --ink: #0b0a08;
+  --ink-900: #12100c;
+  --ink-800: #1a1712;
+  --ink-700: #241f18;
+  --paper: #f2ece0;
+  --paper-300: #cfc4b0;
+  --stone: #a89d8b;
+  --stone-500: #837a6b;
+  --brass: #c39a52;
+  --brass-400: #d9b877;
+  --baize: #2e5c48;
+  --oxblood: #8a3a3a;
+  --line: rgba(242, 236, 224, 0.12);
+  --mono: ui-monospace, 'IBM Plex Mono', 'SFMono-Regular', Menlo, monospace;
+  --serif: ui-serif, 'Iowan Old Style', Georgia, serif;
+  --sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+body {
+  margin: 0 auto;
+  max-width: 72rem;
+  padding: 0 1.25rem 3rem;
+  font-family: var(--sans);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+
+a {
+  color: var(--brass-400);
+  text-decoration: none;
+}
+a:hover {
+  color: var(--paper);
+}
+
+code {
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+}
+
+.masthead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1.5rem 0 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.wordmark {
+  font-family: var(--serif);
+  font-size: 1.375rem;
+  letter-spacing: -0.02em;
+}
+.wordmark span {
+  color: var(--brass);
+}
+.wordmark em {
+  margin-left: 0.5rem;
+  font-family: var(--sans);
+  font-size: 0.6875rem;
+  font-style: normal;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--stone-500);
+}
+
+.build {
+  display: flex;
+  gap: 0.75rem;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--stone-500);
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.tabs a {
+  padding: 0.85rem 0 0.7rem;
+  border-bottom: 2px solid transparent;
+  color: var(--stone);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.tabs a:hover {
+  color: var(--paper);
+}
+.tabs a[aria-current='page'] {
+  border-bottom-color: var(--brass);
+  color: var(--paper);
+}
+.tabs .count {
+  margin-left: 0.3rem;
+  padding: 0 0.35rem;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  color: var(--stone);
+}
+
+main {
+  padding-top: 1.5rem;
+}
+
+h2 {
+  margin: 2rem 0 0.75rem;
+  font-family: var(--serif);
+  font-size: 1.375rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 1px;
+  margin-top: 1rem;
+  border: 1px solid var(--line);
+  background: var(--line);
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 1rem 1.15rem;
+  background: var(--ink-900);
+}
+.tile span {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--stone-500);
+}
+.tile strong {
+  font-family: var(--serif);
+  font-size: 1.5rem;
+  font-weight: 500;
+}
+
+.columns {
+  display: grid;
+  gap: 2rem;
+}
+@media (min-width: 52rem) {
+  .columns {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+table.data {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+table.data th,
+table.data td {
+  padding: 0.45rem 0.6rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+table.data thead th {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--stone-500);
+}
+table.data tbody th {
+  font-weight: 500;
+  color: var(--stone);
+}
+table.data .num {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.empty,
+.note {
+  margin: 0.75rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--stone-500);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+.filters label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--stone-500);
+}
+.filters input,
+.filters select,
+button {
+  min-height: 2.25rem;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--ink-900);
+  color: var(--paper);
+  font: inherit;
+}
+.filters button,
+.tail-actions button {
+  cursor: pointer;
+  border-color: rgba(195, 154, 82, 0.5);
+  color: var(--brass-400);
+  font-weight: 600;
+}
+.filters button:hover,
+.tail-actions button:hover {
+  border-color: var(--brass);
+  color: var(--paper);
+}
+.filters .json {
+  padding-bottom: 0.5rem;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+}
+
+.tail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 1.25rem;
+}
+.tail-actions .note {
+  margin: 0;
+}
+
+#log-tail {
+  min-height: 8rem;
+  max-height: 20rem;
+  margin: 0.6rem 0 1.5rem;
+  padding: 0.85rem 1rem;
+  overflow: auto;
+  border: 1px solid var(--line);
+  background: var(--ink-900);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  line-height: 1.65;
+  white-space: pre-wrap;
+}
+
+.lvl {
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.lvl-debug {
+  color: var(--stone-500);
+}
+.lvl-info {
+  color: var(--paper-300);
+}
+.lvl-warn {
+  color: var(--brass-400);
+}
+.lvl-error {
+  color: var(--oxblood);
+}
+
+.attr {
+  color: var(--stone);
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  margin-top: 3rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.75rem;
+  color: var(--stone-500);
+}

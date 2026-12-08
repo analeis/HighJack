@@ -13,13 +13,13 @@ export function StatusBanner(): JSX.Element {
       <Show when={status() !== 'connected'}>
         <span
           role="status"
-          class="rounded-pill border border-gold-700/50 bg-felt-950/90 px-4 py-1.5 text-xs font-semibold text-gold-400 shadow-raised"
+          class="rounded-pill border border-brass-700/50 bg-ink-950/90 px-4 py-1.5 text-xs font-semibold text-brass-400 shadow-raised"
         >
           {statusLabel(status())}
         </span>
       </Show>
       <Show when={gameStore.resynced()}>
-        <span class="rounded-pill border border-crimson-600/50 bg-felt-950/90 px-4 py-1.5 text-xs font-semibold text-crimson-400 shadow-raised">
+        <span class="rounded-pill border border-oxblood-600/50 bg-ink-950/90 px-4 py-1.5 text-xs font-semibold text-oxblood-400 shadow-raised">
           Caught up with the server
         </span>
       </Show>

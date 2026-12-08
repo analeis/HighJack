@@ -22,14 +22,14 @@ export function Switch(props: SwitchProps) {
       aria-label={local.label}
       onClick={() => local.onChange(!local.checked)}
       class={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-pill border transition-colors duration-normal ease-out-hj disabled:pointer-events-none disabled:opacity-45 ${
-        local.checked ? 'border-gold-600 bg-gold-600/40' : 'border-line-strong bg-felt-700'
+        local.checked ? 'border-brass-600 bg-brass-600/30' : 'border-line-strong bg-ink-700'
       } ${local.class ?? ''}`}
       {...rest}
     >
       <span
         aria-hidden="true"
-        class={`inline-block h-4 w-4 rounded-full transition-all duration-fast ease-out-hj ${
-          local.checked ? 'translate-x-6 bg-gold-500' : 'translate-x-1 bg-muted-500'
+        class={`inline-block h-3.5 w-3.5 rounded-full transition-transform duration-fast ease-out-hj ${
+          local.checked ? 'translate-x-6 bg-brass-400' : 'translate-x-1 bg-stone-400'
         }`}
       />
     </button>

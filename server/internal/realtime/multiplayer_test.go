@@ -44,7 +44,7 @@ func newTestServer(t *testing.T) *testServer {
 	log := slog.New(slog.DiscardHandler)
 	registry := match.NewRegistry(log, nil)
 	cfg := &config.Config{Addr: ":0", HeartbeatMs: 30000, LogLevel: "error"}
-	srv := api.New(cfg, log, nil)
+	srv := api.New(cfg, log, nil, nil)
 	srv.MountMatches(registry)
 	srv.MountRealtime(realtime.NewHandler(log, 30000, registry, nil, true))
 	ts := httptest.NewServer(srv.Handler())

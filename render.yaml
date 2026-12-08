@@ -40,3 +40,7 @@ services:
       # browser origin at all, which is the honest failure.
       - key: HIGHJACK_ALLOWED_ORIGINS
         sync: false
+      # Basic-auth password for /_diag/. Unset means the console is not
+      # mounted at all. Set it in the dashboard; never commit it.
+      - key: HIGHJACK_DIAGNOSTICS_TOKEN
+        sync: false

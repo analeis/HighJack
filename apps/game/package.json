@@ -1,6 +1,6 @@
 {
   "name": "@highjack/game",
-  "version": "0.2.27",
+  "version": "0.3.0",
   "description": "HighJack game client shell: SolidJS application surface over a PixiJS render layer.",
   "license": "MIT",
   "type": "module",
@@ -11,7 +11,9 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@fontsource-variable/space-grotesk": "^5.3.0",
+    "@fontsource-variable/fraunces": "^5.3.1",
+    "@fontsource-variable/instrument-sans": "^5.3.1",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
     "@highjack/protocol": "workspace:*",
     "@highjack/ui": "workspace:*",
     "pixi.js": "^8.23.0",

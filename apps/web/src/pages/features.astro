@@ -6,8 +6,13 @@ import { ConfigPlayground } from '../islands/ConfigPlayground';
 
 const groups: { status: SystemStatus; title: string; blurb: string }[] = [
   {
+    status: 'playable',
+    title: 'At the table',
+    blurb: 'Implemented and playable end to end today.',
+  },
+  {
     status: 'modeled',
-    title: 'Modeled today',
+    title: 'Modelled',
     blurb:
       'Present in the config schema and protocol, but no gameplay yet. The client can validate and hash a match with these settings on.',
   },
@@ -28,66 +33,76 @@ const groups: { status: SystemStatus; title: string; blurb: string }[] = [
   title="Features — HighJack"
   description="The HighJack system catalog, with each system marked playable, modeled, in development or planned."
 >
-  <header class="border-b border-line-subtle pb-12">
-    <h1 class="m-0 font-display text-4xl sm:text-5xl">Systems &amp; features</h1>
-    <p class="mt-4 mb-0 text-lg leading-relaxed text-muted-400">
-      One system is playable today. The rest are marked with their status, so you can see what
-      exists before you plan a table around it.
+  <header class="border-b border-line-ink-subtle pb-12">
+    <p class="m-0 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.18em] text-stone-500">
+      <span class="h-px w-8 bg-brass-600" aria-hidden="true"></span>
+      The catalog
+    </p>
+    <h1 class="mb-0 mt-6 font-display text-4xl text-ink-900 sm:text-5xl">Systems &amp; features</h1>
+    <p class="mb-0 mt-5 max-w-2xl text-lg leading-relaxed text-stone-600">
+      A HighJack match is a ruleset. These are the systems that can make one up, each marked with
+      what actually exists today.
     </p>
   </header>
 
-  <!-- Interactive configuration preview -->
-  <section class="border-b border-line-subtle py-14" aria-labelledby="config-title">
-    <h2 id="config-title" class="mb-2 font-display text-2xl text-cream-100">
-      Rig a ruleset
-    </h2>
-    <p class="mb-6 max-w-3xl text-sm leading-relaxed text-muted-400">
-      Flip modules and watch the actual GameConfig document update — validated live against the same
-      schema the authoritative engine uses. Try enabling poker with the gambling master switch off
-      to see the validator refuse it.
-    </p>
-    <div class="border border-line-subtle bg-felt-950/60 p-5 sm:p-7">
-      <ConfigPlayground client:visible />
+  <section class="border-b border-line-ink-subtle py-14" aria-labelledby="config-title">
+    <div class="grid gap-8 md:grid-cols-[0.7fr_1.3fr] md:gap-14">
+      <div>
+        <h2 id="config-title" class="m-0 font-display text-3xl text-ink-900">Rig a ruleset</h2>
+        <p class="mt-4 mb-0 max-w-sm text-sm leading-relaxed text-stone-600">
+          Flip modules and watch the actual GameConfig document update, validated live against the
+          same schema the authoritative engine uses. Turn poker on with the gambling master switch
+          off to see the validator refuse it.
+        </p>
+      </div>
+      <div class="rounded-lg bg-ink-950 p-5 text-paper-100 sm:p-7">
+        <ConfigPlayground client:visible />
+      </div>
     </div>
   </section>
 
-  <!-- Full catalog grouped by honesty. A group with no systems yet is
-       omitted — an empty grid would read as a bug, not as honesty. -->
-  {groups
-    .filter((group) => SYSTEMS.some((s) => s.status === group.status))
-    .map((group) => (
-      <section class="border-t border-line-subtle py-10" aria-labelledby={`group-${group.status}`}>
-        <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-          <h2 id={`group-${group.status}`} class="m-0 font-display text-2xl text-cream-100">
-            {group.title}
-          </h2>
-          <Badge
-            tone={
-              group.status === 'modeled'
-                ? 'teal'
-                : group.status === 'in-development'
-                  ? 'gold'
-                  : 'neutral'
-            }
-          >
-            {statusLabel(group.status)}
-          </Badge>
-        </div>
-        <p class="mt-2 max-w-3xl text-sm text-muted-500">{group.blurb}</p>
-        <div class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {SYSTEMS.filter((s) => s.status === group.status).map((system) => (
-            <article class="flex h-full flex-col gap-2 border-l-2 border-l-line-strong bg-surface-raised/60 p-5">
-              <h3 class="m-0 font-display text-lg font-semibold text-cream-100">{system.name}</h3>
-              <p class="m-0 text-xs text-gold-500">{system.tagline}</p>
-              <p class="m-0 text-sm leading-relaxed text-muted-400">{system.description}</p>
-              <p
-                class={`mt-auto mb-0 border-t border-line-subtle pt-3 text-xs ${system.configurable ? 'text-teal-400' : 'text-muted-500'}`}
-              >
-                Config toggle: {system.configurable ? 'yes' : 'no'}
-              </p>
-            </article>
-          ))}
-        </div>
-      </section>
-    ))}
+  {
+    groups
+      .filter((group) => SYSTEMS.some((s) => s.status === group.status))
+      .map((group) => (
+        <section
+          class="border-t border-line-ink-subtle py-12"
+          aria-labelledby={`group-${group.status}`}
+        >
+          <div class="grid gap-6 md:grid-cols-[0.7fr_1.3fr] md:gap-14">
+            <div>
+              <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <h2 id={`group-${group.status}`} class="m-0 font-display text-2xl text-ink-900">
+                  {group.title}
+                </h2>
+                <Badge
+                  tone={
+                    group.status === 'playable'
+                      ? 'brass'
+                      : group.status === 'modeled'
+                        ? 'baize'
+                        : group.status === 'in-development'
+                          ? 'brass'
+                          : 'neutral'
+                  }
+                >
+                  {statusLabel(group.status)}
+                </Badge>
+              </div>
+              <p class="mt-3 mb-0 max-w-sm text-sm text-stone-500">{group.blurb}</p>
+            </div>
+            <ul class="m-0 list-none divide-y divide-line-ink-subtle p-0">
+              {SYSTEMS.filter((s) => s.status === group.status).map((system) => (
+                <li class="py-5 first:pt-0 last:pb-0">
+                  <h3 class="m-0 font-display text-lg text-ink-900">{system.name}</h3>
+                  <p class="mt-1 mb-0 text-sm leading-relaxed text-stone-600">
+                    {system.description}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      ))
+  }
 </BaseLayout>

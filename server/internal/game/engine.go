@@ -37,6 +37,21 @@ func NewEngine(cfg *GameConfig, root Seed, rules Ruleset) (*Engine, error) {
 
 func (e *Engine) Config() *GameConfig { return e.config }
 
+// Reconfigure replaces the engine's validated configuration. The match calls
+// it when the host changes the rules in the lobby, under the same lock that
+// serializes gameplay, so no action can observe a board from one ruleset and a
+// config from another.
+func (e *Engine) Reconfigure(cfg *GameConfig) error {
+	if cfg == nil {
+		return fmt.Errorf("engine requires a config")
+	}
+	if err := cfg.Validate(); err != nil {
+		return fmt.Errorf("engine config rejected: %w", err)
+	}
+	e.config = cfg
+	return nil
+}
+
 // NewState returns the pristine pre-match state for a match id.
 func (e *Engine) NewState(id GameID) *GameState {
 	return &GameState{
@@ -80,6 +95,12 @@ func stamp(ev Event, tick uint64) Event {
 		e.tick = tick
 		return e
 	case *PlayerReadyChangedEvent:
+		e.tick = tick
+		return e
+	case *PlayerProfileChangedEvent:
+		e.tick = tick
+		return e
+	case *MatchConfiguredEvent:
 		e.tick = tick
 		return e
 	case *GameStartedEvent:

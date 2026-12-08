@@ -57,11 +57,13 @@ describe('protocol versioning', () => {
   it('exposes a stable set of action, event, and error types', () => {
     expect([...ACTION_TYPES].toSorted()).toEqual([
       'buy_property',
+      'configure_match',
       'decline_buy',
       'end_turn',
       'game_start',
       'player_join',
       'player_leave',
+      'player_profile',
       'player_ready',
       'roll_dice',
     ]);

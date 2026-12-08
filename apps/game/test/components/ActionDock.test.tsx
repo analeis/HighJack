@@ -28,10 +28,10 @@ describe('ActionDock hierarchy', () => {
   it('fills exactly the action the engine allows', () => {
     renderDock({ legalActions: ['roll_dice'] });
     expect(button('Roll')).toBeEnabled();
-    expect(button('Roll').className).toContain('bg-gold-500');
+    expect(button('Roll').className).toContain('bg-brass-500');
     for (const label of ['Start', 'Buy', 'Decline', 'End turn']) {
       expect(button(label)).toBeDisabled();
-      expect(button(label).className).not.toContain('bg-gold-500');
+      expect(button(label).className).not.toContain('bg-brass-500');
     }
   });
 
@@ -48,7 +48,7 @@ describe('ActionDock hierarchy', () => {
       ));
       const filled = screen
         .getAllByRole('button')
-        .filter((b) => b.className.includes('bg-gold-500'));
+        .filter((b) => b.className.includes('bg-brass-500'));
       expect(filled.map((b) => b.textContent)).toEqual([primary]);
       unmount();
     }
@@ -57,9 +57,9 @@ describe('ActionDock hierarchy', () => {
   it('keeps a pass action secondary even when it is the only legal move', () => {
     renderDock({ legalActions: ['decline_buy'] });
     expect(button('Decline')).toBeEnabled();
-    expect(button('Decline').className).not.toContain('bg-gold-500');
+    expect(button('Decline').className).not.toContain('bg-brass-500');
     expect(
-      screen.getAllByRole('button').filter((b) => b.className.includes('bg-gold-500')),
+      screen.getAllByRole('button').filter((b) => b.className.includes('bg-brass-500')),
     ).toEqual([]);
   });
 

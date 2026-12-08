@@ -6,14 +6,16 @@ import "fmt"
 type ActionType string
 
 const (
-	ActionPlayerJoin  ActionType = "player_join"
-	ActionPlayerLeave ActionType = "player_leave"
-	ActionPlayerReady ActionType = "player_ready"
-	ActionGameStart   ActionType = "game_start"
-	ActionRollDice    ActionType = "roll_dice"
-	ActionBuyProperty ActionType = "buy_property"
-	ActionDeclineBuy  ActionType = "decline_buy"
-	ActionEndTurn     ActionType = "end_turn"
+	ActionPlayerJoin     ActionType = "player_join"
+	ActionPlayerLeave    ActionType = "player_leave"
+	ActionPlayerReady    ActionType = "player_ready"
+	ActionPlayerProfile  ActionType = "player_profile"
+	ActionConfigureMatch ActionType = "configure_match"
+	ActionGameStart      ActionType = "game_start"
+	ActionRollDice       ActionType = "roll_dice"
+	ActionBuyProperty    ActionType = "buy_property"
+	ActionDeclineBuy     ActionType = "decline_buy"
+	ActionEndTurn        ActionType = "end_turn"
 )
 
 // Action is a request to transition the game state. Actions never mutate
@@ -39,6 +41,21 @@ func (PlayerLeaveAction) Type() ActionType { return ActionPlayerLeave }
 type PlayerReadyAction struct{ Ready bool }
 
 func (PlayerReadyAction) Type() ActionType { return ActionPlayerReady }
+
+// PlayerProfileAction changes the caller's own presentation in the lobby.
+type PlayerProfileAction struct {
+	Name  string
+	Icon  string
+	Color string
+}
+
+func (PlayerProfileAction) Type() ActionType { return ActionPlayerProfile }
+
+// ConfigureMatchAction replaces the table's rules while still in the lobby.
+// Only the host may send it; the config is fully revalidated.
+type ConfigureMatchAction struct{ Config GameConfig }
+
+func (ConfigureMatchAction) Type() ActionType { return ActionConfigureMatch }
 
 type GameStartAction struct{}
 
@@ -83,6 +100,8 @@ var (
 	ErrAlreadyStarted  = fmt.Errorf("match has already started")
 	ErrNotAllReady     = fmt.Errorf("not all players are ready")
 	ErrInvalidName     = fmt.Errorf("display name is invalid")
+	ErrInvalidProfile  = fmt.Errorf("player profile is invalid")
+	ErrInvalidConfig   = fmt.Errorf("match configuration is invalid")
 	ErrPlayerNotInGame = fmt.Errorf("player is not part of this match")
 	ErrNoPlayers       = fmt.Errorf("match has no players")
 	ErrNotYourTurn     = fmt.Errorf("it is not the actor's turn")
@@ -109,6 +128,8 @@ func AllActionTypes() []ActionType {
 		ActionPlayerJoin,
 		ActionPlayerLeave,
 		ActionPlayerReady,
+		ActionPlayerProfile,
+		ActionConfigureMatch,
 		ActionGameStart,
 		ActionRollDice,
 		ActionBuyProperty,

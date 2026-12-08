@@ -17,6 +17,10 @@ export type TurnPhase = 'await_roll' | 'await_buy_decision' | 'turn_over';
 export interface SnapshotPlayer {
   readonly playerId: PlayerId;
   readonly name: string;
+  /** Allowlisted identity mark id, e.g. "chip". */
+  readonly icon: string;
+  /** Allowlisted player hue id, e.g. "brass". */
+  readonly color: string;
   readonly seat: Seat;
   readonly money: Money;
   readonly status: PlayerStatus;
@@ -96,6 +100,8 @@ export function isSnapshotPlayer(value: unknown): value is SnapshotPlayer {
   return (
     typeof value['playerId'] === 'string' &&
     typeof value['name'] === 'string' &&
+    typeof value['icon'] === 'string' &&
+    typeof value['color'] === 'string' &&
     isSafeInt(value['seat']) &&
     isSafeInt(value['money']) &&
     PLAYER_STATUSES.includes(value['status'] as (typeof PLAYER_STATUSES)[number]) &&

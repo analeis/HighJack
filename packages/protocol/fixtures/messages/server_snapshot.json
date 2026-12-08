@@ -9,6 +9,8 @@
       {
         "playerId": "pl_78FB853327D328A5343B",
         "name": "Ace",
+        "icon": "chip",
+        "color": "brass",
         "seat": 0,
         "money": 1400,
         "status": "active",
@@ -19,6 +21,8 @@
       {
         "playerId": "pl_9C04D2A1B6E5F7081923",
         "name": "Bit",
+        "icon": "dice",
+        "color": "violet",
         "seat": 1,
         "money": 1500,
         "status": "active",
@@ -66,16 +70,41 @@
   },
   "config": {
     "version": 1,
-    "playerCount": { "min": 2, "max": 8 },
+    "playerCount": {
+      "min": 2,
+      "max": 8
+    },
     "startingMoney": 1500,
-    "trading": { "enabled": true },
-    "auctions": { "enabled": true },
-    "gambling": { "enabled": false, "poker": false, "blackjack": false, "casino": false },
-    "carnival": { "enabled": false },
-    "sports": { "enabled": false },
-    "cards": { "enabled": true },
-    "randomEvents": { "enabled": false, "intervalTicks": 0 },
-    "victory": { "type": "last_standing", "targetWealth": 0, "roundLimit": 0 },
+    "trading": {
+      "enabled": true
+    },
+    "auctions": {
+      "enabled": true
+    },
+    "gambling": {
+      "enabled": false,
+      "poker": false,
+      "blackjack": false,
+      "casino": false
+    },
+    "carnival": {
+      "enabled": false
+    },
+    "sports": {
+      "enabled": false
+    },
+    "cards": {
+      "enabled": true
+    },
+    "randomEvents": {
+      "enabled": false,
+      "intervalTicks": 0
+    },
+    "victory": {
+      "type": "last_standing",
+      "targetWealth": 0,
+      "roundLimit": 0
+    },
     "board": {
       "spaces": [
         {
@@ -98,7 +127,11 @@
         }
       ]
     },
-    "propertyRules": { "passingGoBonus": 200, "doublesExtraRoll": true, "maxDoublesStreak": 3 }
+    "propertyRules": {
+      "passingGoBonus": 200,
+      "doublesExtraRoll": true,
+      "maxDoublesStreak": 3
+    }
   },
   "nextSeq": 8,
   "resync": false

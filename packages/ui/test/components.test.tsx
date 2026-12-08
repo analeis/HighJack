@@ -32,13 +32,13 @@ describe('Button', () => {
   it('applies variant classes without leaking them as DOM attributes', () => {
     render(() => <Button variant="primary">Go</Button>);
     const btn = screen.getByRole('button');
-    expect(btn.className).toContain('bg-gold-500');
+    expect(btn.className).toContain('bg-brass-500');
   });
 });
 
 describe('Badge & status', () => {
   it('renders badge text', () => {
-    render(() => <Badge tone="gold">In development</Badge>);
+    render(() => <Badge tone="brass">In development</Badge>);
     expect(screen.getByText('In development')).toBeInTheDocument();
   });
 

@@ -11,6 +11,8 @@ import (
 type SnapshotPlayer struct {
 	PlayerID string `json:"playerId"`
 	Name     string `json:"name"`
+	Icon     string `json:"icon"`
+	Color    string `json:"color"`
 	Seat     int    `json:"seat"`
 	Money    int64  `json:"money"`
 	Status   string `json:"status"`
@@ -103,6 +105,8 @@ func NewGameSnapshot(state *game.GameState) GameSnapshot {
 		snap.Players = append(snap.Players, SnapshotPlayer{
 			PlayerID: string(p.ID),
 			Name:     p.Name,
+			Icon:     p.Icon,
+			Color:    p.Color,
 			Seat:     int(p.Seat),
 			Money:    int64(p.Money),
 			Status:   string(p.Status),

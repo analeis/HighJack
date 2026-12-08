@@ -6,6 +6,8 @@
     "type": "player_joined",
     "playerId": "pl_01J9Z8A7B6C5D4E3F2",
     "name": "Ace",
+    "icon": "chip",
+    "color": "brass",
     "seat": 0,
     "startingMoney": 1500
   }

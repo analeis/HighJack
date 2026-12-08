@@ -7,11 +7,55 @@ interface Entry {
   date: string;
   title: string;
   status: 'released' | 'in-development';
-  highlights: { label: string; tone: 'teal' | 'gold' | 'neutral'; items: string[] }[];
+  highlights: { label: string; tone: 'baize' | 'brass' | 'neutral'; items: string[] }[];
 }
 
 // Changelog entries, newest first. Keep in sync with git tags.
 const entries: Entry[] = [
+  {
+    version: '0.3.0',
+    date: '2026-12-08',
+    title: 'A sleeker table',
+    status: 'released',
+    highlights: [
+      {
+        label: 'Design system',
+        tone: 'brass',
+        items: [
+          'A new material palette: warm ink and paper, one brass accent, oxblood for risk and baize for the table',
+          'Fraunces for display, Instrument Sans for the interface, IBM Plex Mono for money and machine text',
+          'Sharper corners, quieter shadows, and status as a dot and a word instead of a pill on everything',
+        ],
+      },
+      {
+        label: 'Website',
+        tone: 'baize',
+        items: [
+          'Every page rebuilt on the new system, with the game itself as the primary action',
+          'An interactive board preview on the home page, and a designed 404',
+          'The changelog moved to a timeline, and the feature catalog is grouped by real status',
+        ],
+      },
+      {
+        label: 'The table',
+        tone: 'neutral',
+        items: [
+          'The lobby now replaces the board until the host starts: members, invite link, personal mark and colour, and the house rules on one screen',
+          'The host can change the rules in the lobby; every ready clears so nobody consents to rules they did not see',
+          'Rules can also be chosen before the table is created',
+          'The board renderer was rebuilt: a baize table, property bands, owner pins, a centre readout and ceramic tokens',
+        ],
+      },
+      {
+        label: 'Diagnostics',
+        tone: 'brass',
+        items: [
+          'A private /_diag/ console embedded in the Go server, behind HTTP Basic auth',
+          'Overview, live matches and logs, with a bounded in-memory log window and a live tail',
+        ],
+      },
+    ],
+  },
   {
     version: '0.2.27',
     date: '2026-12-08',
@@ -20,7 +64,7 @@ const entries: Entry[] = [
     highlights: [
       {
         label: 'Deployed, not just built',
-        tone: 'gold',
+        tone: 'brass',
         items: [
           'The website and the game client are published as separate static sites on Cloudflare Pages',
           'The authoritative Go server runs on Render as a single instance, with match data in SQLite on the instance filesystem',
@@ -37,7 +81,7 @@ const entries: Entry[] = [
     highlights: [
       {
         label: 'One file for match data',
-        tone: 'gold',
+        tone: 'brass',
         items: [
           'HighJack can save match data to a local SQLite file without a separate database service',
           'Saved matches that were still open when the server stopped are marked interrupted when it restarts',
@@ -53,7 +97,7 @@ const entries: Entry[] = [
     highlights: [
       {
         label: 'The format guard was still bypassable',
-        tone: 'gold',
+        tone: 'brass',
         items: [
           'It checked the name “format:check”, but that is just a label. Redefining the label to the writing formatter kept the guard green while files were silently rewritten — the same soundness hole it was meant to close',
           'It now resolves the alias to the actual script and checks that, so redefining it to a writing formatter fails repository sanity. Proven by making that change and watching the guard catch it',
@@ -61,7 +105,7 @@ const entries: Entry[] = [
       },
       {
         label: 'One backend instance, by decision',
-        tone: 'teal',
+        tone: 'baize',
         items: [
           'The deployment topology is settled: exactly one backend instance per deployment, never two against one database. The boot-time interrupted-sweep is the correct restart policy for that topology, so the multi-instance risk is accepted rather than fixed',
           'SQLite was reconsidered for a single-instance world and deferred to its own dedicated release — the switch is release-grade and needs a full database-gate certification',
@@ -77,7 +121,7 @@ const entries: Entry[] = [
     highlights: [
       {
         label: 'The format gate now really checks',
-        tone: 'gold',
+        tone: 'brass',
         items: [
           'It ran the writing formatter, so an unformatted file was silently fixed and the build still passed — despite the step being named “Format check”. Worse, certification captures the tree before gates run, so that gate could produce a report naming a tree it had then changed',
           'It now runs the check-only form, which fails on a file that needs formatting and never writes. Proven by planting an unformatted file: the gate failed and left it untouched',
@@ -85,7 +129,7 @@ const entries: Entry[] = [
       },
       {
         label: 'Every workspace suite is certified',
-        tone: 'teal',
+        tone: 'baize',
         items: [
           'The TypeScript test gate listed three workspaces, omitting the website. Root test runs covered it; certification and CI did not. The website is now included, with a first unit test for its status labels and system catalog',
           'Repository sanity now holds both properties mechanically: the format gate must be check-only, and every workspace with a test script must appear in the TypeScript test gate. Both were proven to fail on the old definitions',
@@ -101,7 +145,7 @@ const entries: Entry[] = [
     highlights: [
       {
         label: 'Staticcheck, enforced',
-        tone: 'gold',
+        tone: 'brass',
         items: [
           'The static analysis that found dead code in v0.2.20 is now a release gate. It catches the unused helpers, ineffectual assignments and shadowed arguments that go vet does not',
           'It runs with a pinned version through the same native go-run-at-version pattern the vulnerability scan uses, so CI needs no new tool install',
@@ -110,7 +154,7 @@ const entries: Entry[] = [
       },
       {
         label: 'Certification',
-        tone: 'teal',
+        tone: 'baize',
         items: [
           'Certification now runs 19 gates. The gate definitions, CI invocation and documentation were updated together, and the repository sanity check confirms CI still enforces every gate',
         ],
@@ -125,7 +169,7 @@ const entries: Entry[] = [
     highlights: [
       {
         label: 'Workspace hygiene',
-        tone: 'gold',
+        tone: 'brass',
         items: [
           'The game client listed Tailwind and its Vite plugin as runtime dependencies, though only the build config imports them. They are dev dependencies now, matching the website',
           'The README said Bun ≥ 1.3, but the toolchain requires ≥ 1.4.4 — the typecheck gate uses a command that does not exist in 1.3. A new developer following the README could hit a broken toolchain on day one',
@@ -134,7 +178,7 @@ const entries: Entry[] = [
       },
       {
         label: 'What did not change',
-        tone: 'teal',
+        tone: 'baize',
         items: [
           'The workspace layout was audited in depth and found already native and correct: the filter expressions, the workspace protocol, the single lockfile, and the deliberately separate build scripts and gates all stay as they are',
         ],
@@ -149,7 +193,7 @@ const entries: Entry[] = [
     highlights: [
       {
         label: 'ENG-5 is actually tested now',
-        tone: 'gold',
+        tone: 'brass',
         items: [
           'The regression test for tying wealth by lowest seat had skipped since the day it was written. It discarded the state after a player rejoined, so the seat/slice divergence it was meant to build never existed',
           'The joined state is now kept and the divergence is asserted directly. The test fails if the engine scans players in slice order instead of seat order — verified by temporarily breaking the tie-break and watching it catch the wrong winner',
@@ -158,7 +202,7 @@ const entries: Entry[] = [
       },
       {
         label: 'Scope',
-        tone: 'teal',
+        tone: 'baize',
         items: [
           'One engine test family, standard library only. No production code, dependency, gate or CI change',
         ],
@@ -173,7 +217,7 @@ const entries: Entry[] = [
     highlights: [
       {
         label: 'Dead code, removed',
-        tone: 'gold',
+        tone: 'brass',
         items: [
           'Running staticcheck and golangci-lint over the server found dead code left behind by earlier refactors: an unused board helper, an unused test helper, and a cluster of unused client-test helpers and buffering field',
           'A stray nineteen-line comment describing the commit-reconciliation logic had been left in the rate-limiter file when that code moved. It is now with the function it documents, where it belongs',
@@ -182,7 +226,7 @@ const entries: Entry[] = [
       },
       {
         label: 'What the tools did and did not say',
-        tone: 'teal',
+        tone: 'baize',
         items: [
           'govulncheck found no vulnerabilities, and the go vet gate was already clean. The stricter tools cut staticcheck findings from nine to one and golangci-lint from sixteen to seven',
           'The remaining findings were inspected and left alone: a typed-nil comparison that is the deliberate point of a regression test, and style-only suggestions. Neither tool is a release gate; the change adds no gate or CI step',
@@ -198,7 +242,7 @@ const entries: Entry[] = [
     highlights: [
       {
         label: 'The delivery tests always run',
-        tone: 'gold',
+        tone: 'brass',
         items: [
           'Two multiplayer tests could skip when a dice-driven scenario did not arise, silently dropping the assertions that a purchase or a retried action reaches the other client exactly once. A green suite said nothing about those paths',
           'The purchase test now uses a board of affordable properties, which forces a buy decision on the opening roll. The duplicate-sequence test starts from a state where a roll is always legal. No random walk and no control over the match seed',
@@ -207,7 +251,7 @@ const entries: Entry[] = [
       },
       {
         label: 'Scope',
-        tone: 'teal',
+        tone: 'baize',
         items: [
           'One test file, standard library only. No production code, dependency, gate or CI change. Five consecutive race-detector runs stay green',
         ],
@@ -222,7 +266,7 @@ const entries: Entry[] = [
     highlights: [
       {
         label: 'The retained data now has a consumer',
-        tone: 'gold',
+        tone: 'brass',
         items: [
           'The engine has long kept the information a replay would need: a seed-derived match seed, seed-derived player ids, and event payloads that carry the seed. Nothing read it back. A verifier now does',
           'It reconstructs the action sequence from the durable event rows, re-executes from genesis with the stored root seed, and requires byte-identical event payloads and final state',
@@ -231,7 +275,7 @@ const entries: Entry[] = [
       },
       {
         label: 'Scope',
-        tone: 'teal',
+        tone: 'baize',
         items: [
           'One test file, standard library only. No production code, dependency, gate or CI change. The real PostgreSQL log stays covered by its own gated suite',
         ],
@@ -246,7 +290,7 @@ const entries: Entry[] = [
     highlights: [
       {
         label: 'The guarantees with no test',
-        tone: 'gold',
+        tone: 'brass',
         items: [
           'Four engine guarantees were documented but untested: exactly one tick per accepted action, no event from an action that changes nothing, exactly two dice draws in fixed order, and a clone that never aliases the original',
           'Go’s built-in fuzzer now drives seeded action sequences and checks those properties after every transition. It uses only the standard library, so no dependency, gate or CI definition changed',
@@ -255,7 +299,7 @@ const entries: Entry[] = [
       },
       {
         label: 'Also',
-        tone: 'teal',
+        tone: 'baize',
         items: [
           'Removed a dead helper closure from the board determinism test; the live per-action variant was the one actually running',
           'The test roadmap now says which tiers exist rather than presenting all four as future work',
@@ -271,7 +315,7 @@ const entries: Entry[] = [
     highlights: [
       {
         label: 'The game UI is tested now',
-        tone: 'gold',
+        tone: 'brass',
         items: [
           'The player-facing surface has unit tests for the first time. They cover the action dock’s one-primary-at-a-time hierarchy, the side panel headings, the header’s release and match line, the lobby’s pinned labels, the status banner and the live region',
           'The screen-reader board has its own tests, so the engine words that used to leak into it are now held out by a gate rather than by a promise',
@@ -282,7 +326,7 @@ const entries: Entry[] = [
       },
       {
         label: 'Why this matters',
-        tone: 'teal',
+        tone: 'baize',
         items: [
           'The last two releases changed every visible surface, but the only net over those changes was the browser suite. The audit found thirteen game UI modules with no unit tests. That gap is closed for the player-facing ones',
         ],
@@ -297,7 +341,7 @@ const entries: Entry[] = [
     highlights: [
       {
         label: 'The redesign, finished',
-        tone: 'gold',
+        tone: 'brass',
         items: [
           'The canvas board now uses the shipped palette. Its colours are still literals, because PixiJS cannot read CSS variables, but a repository check holds that mirror to the token file so the board cannot drift again',
           'The logo, both favicons and the browser theme colour use the new palette too. No surface is left rendering in the retired greens and golds',
@@ -306,14 +350,14 @@ const entries: Entry[] = [
       },
       {
         label: 'Words, not wire values',
-        tone: 'teal',
+        tone: 'baize',
         items: [
           'Connection state, player state and the reason a match ended read as plain English everywhere — including the screen-reader board and the live region. The engine values stay underneath the interface',
         ],
       },
       {
         label: 'Documentation that earns its place',
-        tone: 'teal',
+        tone: 'baize',
         items: [
           'A check now holds every current document’s status line to the release version. The stale ones said v0.2.7 and v0.2.0 long after those releases shipped',
           'Duplicated and dangling documentation was trimmed, the architecture and design docs now describe the game that exists, and the four dependency ranges that disagreed across workspaces were aligned',
@@ -329,7 +373,7 @@ const entries: Entry[] = [
     highlights: [
       {
         label: 'The site',
-        tone: 'gold',
+        tone: 'brass',
         items: [
           'A new palette: near-neutral surfaces, warm ivory text and a single gold accent. Green is no longer applied everywhere; it is reserved for the board itself',
           'Headings are lighter and tighter, section labels are normal-case (a few small mono eyebrows remain as accents), and the blurred colour blobs and card-on-card layout are gone. Sections are separated by space and a thin rule',
@@ -338,7 +382,7 @@ const entries: Entry[] = [
       },
       {
         label: 'The game screen',
-        tone: 'teal',
+        tone: 'baize',
         items: [
           'One clear primary action at a time: the move that advances the game is filled gold, supporting actions are outlined, and the lobby and dock share the same hierarchy',
           'The interface speaks the language of players. Engine states became Playing, Out and Away, ticks are gone, and section labels read as plain sentences',
@@ -347,7 +391,7 @@ const entries: Entry[] = [
       },
       {
         label: 'Tooling',
-        tone: 'teal',
+        tone: 'baize',
         items: [
           'CI floats its toolchains: the newest stable Go, the newest active Node LTS, and the latest Bun. Pinned patches had twice drifted into failures that looked like code problems',
           'The workspace scripts are simpler: one filter drives the tests and the builds, a single check command runs every static gate, and the setup notes map out the script graph',
@@ -363,7 +407,7 @@ const entries: Entry[] = [
     highlights: [
       {
         label: 'The site says what exists',
-        tone: 'gold',
+        tone: 'brass',
         items: [
           'The homepage no longer opens with wagers, auctions and events that are not built. It now leads with the game you can play: dice, property, rent, tax and bankruptcy',
           'The three "bets" became three facts about how the game works. The game page dropped its tour of trade desks and chip physics, and the rules page no longer promises a rulebook "coming with v0.2"',
@@ -373,7 +417,7 @@ const entries: Entry[] = [
       },
       {
         label: 'The game screen reads plainly too',
-        tone: 'teal',
+        tone: 'baize',
         items: [
           'The lobby tells you what to do instead of describing the server. Button hints say what happens, with no parentheticals about systems that do not exist',
           'The dock uses consistent wording for readiness and match end, and labels its buttons with a colon instead of a dash',
@@ -381,7 +425,7 @@ const entries: Entry[] = [
       },
       {
         label: 'Dependencies and pipeline',
-        tone: 'teal',
+        tone: 'baize',
         items: [
           'Every dependency with a compatible update was bumped, across the root and all four workspaces, plus pgx, x/sync and x/text on the Go side',
           'Solid 2.0 was investigated and skipped. Both vite-plugin-solid and the Astro Solid integration still require 1.x, so upgrading the framework alone would break the build',
@@ -399,7 +443,7 @@ const entries: Entry[] = [
     highlights: [
       {
         label: 'The protocol document caught up with the protocol',
-        tone: 'gold',
+        tone: 'brass',
         items: [
           'The protocol overview described the wire as it was four releases ago: it listed four server frames, omitted the four the server actually sends, and presented the per-event frame as current when the server stopped sending it long ago',
           'It is now correct, and a repository check holds it to the shared contract — so a frame cannot reach the wire without being documented, and cannot be documented without existing',
@@ -408,7 +452,7 @@ const entries: Entry[] = [
       },
       {
         label: 'A table you left an hour ago is still there',
-        tone: 'teal',
+        tone: 'baize',
         items: [
           'The idle clock now starts when the last connected client leaves, rather than at their last move. It is more accurate — a table you left five minutes ago should not be reclaimed — and it removes a clock read from every single action',
           'The list of active players was allocated and sorted eight times per action, twice over for the same state, and two callers wanted only a count',
@@ -416,7 +460,7 @@ const entries: Entry[] = [
       },
       {
         label: 'The pipeline cannot hang, and says what it did',
-        tone: 'teal',
+        tone: 'baize',
         items: [
           'A gate that hung used to hang the certification, with no diagnosis. It is now killed, and the report names the gate and says what to do about it',
           'The report distinguishes a gate that could not run from one that never ran because an earlier gate failed, which are very different facts',
@@ -433,7 +477,7 @@ const entries: Entry[] = [
     highlights: [
       {
         label: 'The release gate now runs everywhere it should',
-        tone: 'gold',
+        tone: 'brass',
         items: [
           'The previous release was certified locally and failed in CI, on the same commit, for the same check. CI pinned an older Bun than the typecheck gate needs, so the check it ran did not exist there',
           'The requirement is now stated once, as a minimum version, and the repository refuses a build that pins anything below it. Re-pinning the old version, lowering the requirement, or adding the old version pin back each fail the check',
@@ -442,7 +486,7 @@ const entries: Entry[] = [
       },
       {
         label: 'The commands do what they say',
-        tone: 'teal',
+        tone: 'baize',
         items: [
           'The root test command ran a shell loop into three directories by hand. It now uses the workspace filter, so a new workspace is picked up without editing anything',
           'The local test command was weaker than the release check it was meant to preview — no race detector, and a cached result could look like a pass. It is now the same',
@@ -452,7 +496,7 @@ const entries: Entry[] = [
       },
       {
         label: 'Dependencies and infrastructure',
-        tone: 'teal',
+        tone: 'baize',
         items: [
           'Two version pins were removed as no-ops: the constraints that made them necessary no longer exist. The security floor they provided is now held by the dependency audit, which is one mechanism rather than two',
           'The pin that keeps the two browser-testing packages on one core version is kept, as a range so it still floats',
@@ -470,7 +514,7 @@ const entries: Entry[] = [
     highlights: [
       {
         label: 'Four tools became two, and one of them is Bun',
-        tone: 'gold',
+        tone: 'brass',
         items: [
           "Type checking now runs through Bun's own checker. It reads the same tsconfig, reports the same errors, needs no TypeScript package at all, and is about eighteen times faster",
           'The reference typechecker runs alongside it, and both must be clean. That is stronger than either alone: a mistake in one is caught by the other',
@@ -480,7 +524,7 @@ const entries: Entry[] = [
       },
       {
         label: 'The website is linted for the first time',
-        tone: 'teal',
+        tone: 'baize',
         items: [
           'Every Astro file was silently skipped by the old linter — it reported them as having "no matching configuration". The whole site, changelog and game page included, was formatted but never checked',
           'The new linter reads Astro frontmatter and understands the template, so an import used only in a template is not mistaken for an unused one',
@@ -488,7 +532,7 @@ const entries: Entry[] = [
       },
       {
         label: 'And the code itself',
-        tone: 'teal',
+        tone: 'baize',
         items: [
           'The retained event history no longer allocates on every action. Copying the window into a fresh slice cost about eleven kilobytes per action; copying it down in place costs none. The trim is about fifteen times faster and the memory is gone',
           "The game client's nine hundred-line component file is now seven focused modules, and the match runtime's thousand-line file is now a runtime, a registry and a rate limiter",
@@ -506,7 +550,7 @@ const entries: Entry[] = [
     highlights: [
       {
         label: 'A seat is released when it should be',
-        tone: 'gold',
+        tone: 'brass',
         items: [
           'The reconnect token is now stored per match rather than under one global key, so joining a second table no longer throws away the first',
           'A seat is dropped when its match ends, when the player leaves, and when the server says the match or the token is gone. The "forget" function existed and was called from nowhere, so a token that never expires and is never revoked sat in local storage for the life of the browser, and a reload kept returning the player to a table they had already left',
@@ -515,7 +559,7 @@ const entries: Entry[] = [
       },
       {
         label: 'The pipeline names its own problems',
-        tone: 'teal',
+        tone: 'baize',
         items: [
           'The lint gate now says "the root dependencies are not installed" instead of failing deep inside a linter with a module-not-found error that points at the wrong thing',
           'The certification pipeline itself is now linted. It produces the evidence for every other claim in this project, and it was type-checked but never linted — adding the coverage found an unused import on its first run',
@@ -541,7 +585,7 @@ const entries: Entry[] = [
     highlights: [
       {
         label: 'Two contracts that had quietly disagreed',
-        tone: 'gold',
+        tone: 'brass',
         items: [
           'The shared protocol required a "seed" field on a game-start event that the server deliberately never sends. The seed determines every future roll, so publishing it would let any participant predict the rest of the match — and the validator that checked incoming events rejected every game-start the server actually sent',
           'The server sends the list of spaces that reverted to the bank when a player goes bankrupt, and the contract did not describe the field at all, so a client reading the contract could not know it existed',
@@ -550,7 +594,7 @@ const entries: Entry[] = [
       },
       {
         label: 'Parity is now checked at the field level',
-        tone: 'teal',
+        tone: 'baize',
         items: [
           'The existing parity tests compare the names the two sides use. A new suite compares the shape of every event as it appears on the wire against the contract, by encoding a fully populated sample of each with the production encoder — so anything the encoder removes, and anything that can be omitted, is accounted for by construction',
           'The contract carries a compile-time assertion that it does not require a seed. If that field is ever added back, the build fails on the line that caused it',
@@ -567,7 +611,7 @@ const entries: Entry[] = [
     highlights: [
       {
         label: 'One version, everywhere, checked',
-        tone: 'gold',
+        tone: 'brass',
         items: [
           "The release version now lives in one file, VERSION, and everything that states a version reads it: the workspace manifests, the game client's build, the server binary, and the release tag",
           'The server binary is built with its version and commit linked in, so /version reports what is actually running. It used to report "dev" and "unknown" for every build, because no build path in the repository ever passed it a version at all — the container image even accepted the metadata as build arguments that nothing ever supplied',
@@ -577,7 +621,7 @@ const entries: Entry[] = [
       },
       {
         label: 'The versions cannot drift apart again',
-        tone: 'teal',
+        tone: 'baize',
         items: [
           'A repository check fails if the manifests, the client, or the release version disagree. It is a check rather than a convention, so the disagreement cannot come back',
           'The README described the project as a foundation "not yet the full game", four releases and a playable board loop ago',
@@ -593,7 +637,7 @@ const entries: Entry[] = [
     highlights: [
       {
         label: 'Nobody can lock the lobby out',
-        tone: 'gold',
+        tone: 'brass',
         items: [
           'Idle matches are now reclaimed. A match with no connected client that has not changed for an hour is evicted every minute, so the registry shrinks instead of only growing',
           'A match with a connected client is never evicted, however long it sits. A slow game, a player thinking, and a lobby waiting for a second player are all left alone',
@@ -603,7 +647,7 @@ const entries: Entry[] = [
       },
       {
         label: 'The documentation now says what the code does',
-        tone: 'teal',
+        tone: 'baize',
         items: [
           'The backend notes claimed the registry was "bounded and swept". It was bounded, and never swept. They also claimed the match lock being held across a database commit was fixed in v0.2.2. It was not, and it is still not — it is correct for a single instance, bounded at five seconds, and fixing it properly needs a design change rather than a patch',
           'The configuration package had no tests at all. It is the one place where a typo in an environment variable turns into a server that behaves differently from the one the operator intended',
@@ -619,7 +663,7 @@ const entries: Entry[] = [
     highlights: [
       {
         label: 'A client is no longer handed half a transition',
-        tone: 'gold',
+        tone: 'brass',
         items: [
           "The retained event window is now trimmed on tick boundaries on every path, not only on the join path. Counting events cut a transition in half, because one transition emits several events that share a tick and the tick is the transition's identity on the wire",
           'A client resuming just below the oldest retained tick was served the tail of a split transition — a purchase without its payment, or a turn advance without the roll that caused it',
@@ -628,7 +672,7 @@ const entries: Entry[] = [
       },
       {
         label: 'Refusals report what they are',
-        tone: 'teal',
+        tone: 'baize',
         items: [
           'A full match registry now answers 503 rather than 500. It is a capacity condition, not a server fault, and an operator reading the logs was being told the process was broken when it was working correctly and declining more work',
           'A custom board sent in a chunked request is now applied. The body was only read when the request declared a length, so every streaming client silently got the default board while the response reported success',
@@ -636,7 +680,7 @@ const entries: Entry[] = [
       },
       {
         label: 'The certification gate stopped failing at random',
-        tone: 'teal',
+        tone: 'baize',
         items: [
           'Two tests failed for reasons that had nothing to do with what they checked, and both were dependent on random values',
           'One asserted that a roll is never offered again, which is false when the dice are a double — a double grants an extra roll, and a double happens on one roll in six',
@@ -654,7 +698,7 @@ const entries: Entry[] = [
     highlights: [
       {
         label: 'The board can be played without seeing it',
-        tone: 'gold',
+        tone: 'brass',
         items: [
           "The board is now described in words: phase, round, whose turn it is, the dice, every player's chips, position and state, and every space with its price, rent and owner — as real headings and tables, so a screen reader can navigate to the part it wants",
           'The canvas is hidden from assistive technology instead of announcing "HighJack board rendered from authoritative match state", which described the drawing method and nothing about the game',
@@ -664,7 +708,7 @@ const entries: Entry[] = [
       },
       {
         label: 'Reachable and announced',
-        tone: 'teal',
+        tone: 'baize',
         items: [
           'Turn, dice, readiness and connection changes are announced through a live region that is mounted once and never removed. The previous ones were mounted together with the message, which is why they announced nothing',
           'Focus moves to the board when a match starts, instead of being dropped on the document when the lobby unmounted',
@@ -673,7 +717,7 @@ const entries: Entry[] = [
       },
       {
         label: 'The pipeline now has to agree with itself',
-        tone: 'teal',
+        tone: 'baize',
         items: [
           'Backend CI runs the Go toolchain directly. Gating `go vet` and the race detector through a JavaScript runner meant the Go build depended on a runtime it never installed',
           'A repository check fails if any gate defined in the pipeline is not enforced by CI. That drift is not hypothetical: a `-run` filter once made a green step skip the tests it was named after',
@@ -690,7 +734,7 @@ const entries: Entry[] = [
     highlights: [
       {
         label: 'The client no longer decides the rules',
-        tone: 'gold',
+        tone: 'brass',
         items: [
           "The engine now computes which actions a player may take and sends it with every snapshot and every transition, so the interface renders the server's answer instead of re-deriving affordability, turn ownership and start eligibility",
           'A redundant ready toggle is refused rather than accepted as a silent no-op that still advanced the tick and still cost a write',
@@ -700,7 +744,7 @@ const entries: Entry[] = [
       },
       {
         label: 'Playable',
-        tone: 'teal',
+        tone: 'baize',
         items: [
           'A dropped connection no longer wedges the table: the pending action is released, the buttons recover, and a click while offline says so instead of vanishing',
           'Players can join an existing table by match id, and a reload rejoins the same table instead of orphaning it',
@@ -709,7 +753,7 @@ const entries: Entry[] = [
       },
       {
         label: 'Correct merge, real verification',
-        tone: 'teal',
+        tone: 'baize',
         items: [
           'An older snapshot can no longer rewind a newer view, and a re-delivered transition is applied once instead of charging rent twice',
           'The two-client browser test is now two real browser clients driving the real interface, replacing a raw WebSocket that never rendered a dock',
@@ -726,7 +770,7 @@ const entries: Entry[] = [
     highlights: [
       {
         label: 'Seats and authorization',
-        tone: 'gold',
+        tone: 'brass',
         items: [
           'Claiming a seat is refused on the socket. It previously minted a player with no reconnect token that could never be bound or removed, while consuming a seat — repeating it filled the match permanently',
           'A seat claim is now a real transition: state, events, snapshot and the player row commit in one transaction, and it is published to the table immediately',
@@ -735,7 +779,7 @@ const entries: Entry[] = [
       },
       {
         label: 'Delivery and recovery',
-        tone: 'teal',
+        tone: 'baize',
         items: [
           'A transition is delivered as one batched frame, so two transitions can no longer interleave on a single connection and leave a peer with the wrong turn and the wrong ownership',
           'A new connection receives nothing until its snapshot has been written, so it can never apply a transition the snapshot does not contain',
@@ -746,7 +790,7 @@ const entries: Entry[] = [
       },
       {
         label: 'Hardening',
-        tone: 'teal',
+        tone: 'baize',
         items: [
           'Live matches and rate-limiter keys are both bounded and swept, closing an unauthenticated path to unbounded memory',
           'Outside development, an unconfigured origin allow-list now refuses browser origins instead of accepting any',
@@ -764,7 +808,7 @@ const entries: Entry[] = [
     highlights: [
       {
         label: 'Certification integrity',
-        tone: 'gold',
+        tone: 'brass',
         items: [
           'The certification report now identifies the tested tree, not just the last commit, and refuses to certify a dirty tree',
           'A skipped mandatory gate fails certification; optional gates are recorded as skipped, never as passed',
@@ -774,7 +818,7 @@ const entries: Entry[] = [
       },
       {
         label: 'Verification coverage',
-        tone: 'teal',
+        tone: 'baize',
         items: [
           'First tests for the match runtime: authorization, sequence idempotency, broadcast delivery, retention and rate limiting',
           'The multiplayer integration test now genuinely drives two WebSocket clients through one match, as its header always claimed',
@@ -784,7 +828,7 @@ const entries: Entry[] = [
       },
       {
         label: 'Correctness fixes',
-        tone: 'teal',
+        tone: 'baize',
         items: [
           'Leaving a match now returns your properties to the bank, as bankruptcy already did — previously they stayed owned by an eliminated player, unpurchasable and rent-free',
           'A retried action is answered without re-publishing its events, so a lost acknowledgement can no longer charge rent twice on every player',
@@ -803,7 +847,7 @@ const entries: Entry[] = [
     highlights: [
       {
         label: 'Playable board loop',
-        tone: 'gold',
+        tone: 'brass',
         items: [
           'A 24-space board as validated, canonical, hashed configuration data rather than hardcoded geometry',
           'Two-dice rolls, clockwise movement, start bonuses, and landing on owned property, tax or neutral space',
@@ -815,7 +859,7 @@ const entries: Entry[] = [
       },
       {
         label: 'Server & client',
-        tone: 'teal',
+        tone: 'baize',
         items: [
           'Authoritative Go engine: pure, deterministic, and free of clock, I/O and randomness',
           'Private multiplayer matches over a versioned wire protocol with reconnect tokens stored only as hashes',
@@ -832,7 +876,7 @@ const entries: Entry[] = [
     highlights: [
       {
         label: 'Architecture',
-        tone: 'gold',
+        tone: 'brass',
         items: [
           'Bun monorepo: website (apps/web), game-client shell (apps/game), protocol and UI packages',
           'Go 1.26 modular-monolith backend with health/readiness/version surface and graceful shutdown',
@@ -842,7 +886,7 @@ const entries: Entry[] = [
       },
       {
         label: 'Website & design',
-        tone: 'teal',
+        tone: 'baize',
         items: [
           'Full product site with responsive layouts and accessibility baseline',
           'Design system: felt-and-gold token set plus shared Solid primitives',
@@ -868,44 +912,49 @@ const entries: Entry[] = [
   title="Changelog — HighJack"
   description="Every HighJack milestone, documented honestly: what shipped, what's next."
 >
-  <header class="border-b border-line-subtle pb-12">
-    <h1 class="m-0 font-display text-4xl sm:text-5xl">Changelog</h1>
-    <p class="mt-5 mb-0 text-lg text-muted-400">
+  <header class="border-b border-line-ink-subtle pb-12">
+    <p class="m-0 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.18em] text-stone-500">
+      <span class="h-px w-8 bg-brass-600" aria-hidden="true"></span>
+      Release record
+    </p>
+    <h1 class="mb-0 mt-6 font-display text-4xl text-ink-900 sm:text-5xl">Changelog</h1>
+    <p class="mb-0 mt-5 max-w-2xl text-lg leading-relaxed text-stone-600">
       Every milestone, documented honestly: what shipped, what changed and why.
     </p>
   </header>
 
-  <div class="flex max-w-3xl flex-col">
+  <div class="mx-auto max-w-4xl">
     {entries.map((entry) => (
       <article
-        class="border-b border-line-subtle py-10"
+        class="grid gap-4 border-b border-line-ink-subtle py-10 sm:grid-cols-[8rem_1fr] sm:gap-8"
         aria-labelledby={`release-${entry.version}`}
       >
-        <div class="flex flex-wrap items-baseline gap-x-4 gap-y-2">
-          <h2 id={`release-${entry.version}`} class="m-0 font-display text-2xl text-cream-100">
-            v{entry.version} — {entry.title}
-          </h2>
-          <Badge tone={entry.status === 'released' ? 'teal' : 'gold'}>
-            {entry.status === 'released' ? 'Released' : 'In development'}
-          </Badge>
-          <time class="ml-auto font-mono text-xs text-muted-500" datetime={entry.date}>
+        <div class="flex flex-row items-baseline gap-3 sm:flex-col sm:gap-2">
+          <time class="font-mono text-xs text-stone-500" datetime={entry.date}>
             {entry.date}
           </time>
+          <Badge tone={entry.status === 'released' ? 'baize' : 'brass'}>
+            {entry.status === 'released' ? 'Released' : 'In development'}
+          </Badge>
         </div>
-        {entry.highlights.map((group) => (
-          <section class="mt-5">
-            <h3
-              class={`m-0 text-sm font-semibold ${group.tone === 'teal' ? 'text-teal-400' : group.tone === 'gold' ? 'text-gold-500' : 'text-muted-400'}`}
-            >
-              {group.label}
-            </h3>
-            <ul class="mt-2 mb-0 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-muted-400">
-              {group.items.map((item) => (
-                <li>{item}</li>
-              ))}
-            </ul>
-          </section>
-        ))}
+        <div>
+          <h2 id={`release-${entry.version}`} class="m-0 font-display text-2xl text-ink-900">
+            v{entry.version}
+            <span class="text-stone-500">·</span> {entry.title}
+          </h2>
+          {entry.highlights.map((group) => (
+            <section class="mt-5">
+              <h3 class="m-0 text-[0.6875rem] font-semibold uppercase tracking-[0.16em] text-brass-700">
+                {group.label}
+              </h3>
+              <ul class="mt-2 mb-0 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-stone-600">
+                {group.items.map((item) => (
+                  <li>{item}</li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
       </article>
     ))}
   </div>

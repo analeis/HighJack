@@ -255,8 +255,13 @@ export interface JoinedSeat {
   seat: number;
 }
 
-export async function createMatch(serverUrl: string): Promise<CreatedMatch> {
-  const res = await fetch(`${serverUrl}/matches`, { method: 'POST' });
+export async function createMatch(serverUrl: string, config?: GameConfig): Promise<CreatedMatch> {
+  const res = await fetch(`${serverUrl}/matches`, {
+    method: 'POST',
+    ...(config
+      ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ config }) }
+      : {}),
+  });
   if (!res.ok) throw new Error(`match creation failed (${res.status})`);
   return (await res.json()) as CreatedMatch;
 }

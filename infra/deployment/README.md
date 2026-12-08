@@ -137,6 +137,11 @@ deploy, before a tag has been pushed.
   a persistent disk plus an export policy.
 - **CORS.** In production an unset allow-list admits no browser origin. Set
   both the website and game origins exactly (`scheme://host`, no path).
+- **Diagnostics.** With `HIGHJACK_DIAGNOSTICS_TOKEN` set, `/_diag/` serves the
+  embedded console (user `admin`, the token as password) with Overview, Matches
+  and Logs tabs. It exposes live match summaries and a bounded in-memory log
+  window, nothing else. Keep the token in the Render dashboard, never in the
+  repository, and rotate it like any credential.
 - **Rollback.** Cloudflare keeps previous deployments per project; Render keeps
   deploy history. Roll each surface back independently.
 

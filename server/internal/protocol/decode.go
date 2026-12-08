@@ -53,6 +53,28 @@ func DecodeGameAction(payload json.RawMessage) (game.Action, *ProtocolError) {
 			return nil, &ProtocolError{CodeMalformedMessage, "player_ready requires a boolean \"ready\""}
 		}
 		return game.PlayerReadyAction{Ready: *body.Ready}, nil
+	case game.ActionPlayerProfile:
+		var body struct {
+			Name  string `json:"name"`
+			Icon  string `json:"icon"`
+			Color string `json:"color"`
+		}
+		if err := json.Unmarshal(payload, &body); err != nil {
+			return nil, &ProtocolError{CodeMalformedMessage, "player_profile requires name, icon and color"}
+		}
+		return game.PlayerProfileAction{Name: body.Name, Icon: body.Icon, Color: body.Color}, nil
+	case game.ActionConfigureMatch:
+		var body struct {
+			Config json.RawMessage `json:"config"`
+		}
+		if err := json.Unmarshal(payload, &body); err != nil || len(body.Config) == 0 {
+			return nil, &ProtocolError{CodeMalformedMessage, "configure_match requires a config object"}
+		}
+		cfg, err := game.ParseGameConfig(body.Config)
+		if err != nil {
+			return nil, &ProtocolError{CodeInvalidAction, fmt.Sprintf("invalid config: %s", err.Error())}
+		}
+		return game.ConfigureMatchAction{Config: *cfg}, nil
 	case game.ActionGameStart:
 		return game.GameStartAction{}, nil
 	case game.ActionRollDice:

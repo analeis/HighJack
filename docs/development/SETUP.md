@@ -100,15 +100,16 @@ curl localhost:8080/ready            # checks the database schema
 
 Environment variables (all optional):
 
-| Variable                     | Default       | Purpose                                                              |
-| ---------------------------- | ------------- | -------------------------------------------------------------------- |
-| `HIGHJACK_ENV`               | `development` | `development` \| `production` \| `test`                              |
-| `HIGHJACK_ADDR`              | `:8080`       | Listen address                                                       |
-| `HIGHJACK_DATABASE_PATH`     | _(empty)_     | SQLite file path; empty disables persistence                         |
-| `HIGHJACK_LOG_LEVEL`         | `info`        | `debug` \| `info` \| `warn` \| `error`                               |
-| `HIGHJACK_MATCH_IDLE_TTL`    | `1h`          | How long a match with no connected client is kept before eviction    |
-| `HIGHJACK_LOBBY_RATE_LIMIT`  | `60`          | Lobby requests per client address per window; `0` disables the limit |
-| `HIGHJACK_LOBBY_RATE_WINDOW` | `1m`          | The sliding window the lobby rate limit applies over                 |
+| Variable                     | Default               | Purpose                                                              |
+| ---------------------------- | --------------------- | -------------------------------------------------------------------- |
+| `HIGHJACK_ENV`               | `development`         | `development` \| `production` \| `test`                              |
+| `HIGHJACK_ADDR`              | `$PORT`, else `:8080` | Listen address                                                       |
+| `HIGHJACK_DATABASE_PATH`     | _(empty)_             | SQLite file path; empty disables persistence                         |
+| `HIGHJACK_LOG_LEVEL`         | `info`                | `debug` \| `info` \| `warn` \| `error`                               |
+| `HIGHJACK_MATCH_IDLE_TTL`    | `1h`                  | How long a match with no connected client is kept before eviction    |
+| `HIGHJACK_LOBBY_RATE_LIMIT`  | `60`                  | Lobby requests per client address per window; `0` disables the limit |
+| `HIGHJACK_LOBBY_RATE_WINDOW` | `1m`                  | The sliding window the lobby rate limit applies over                 |
+| `HIGHJACK_DIAGNOSTICS_TOKEN` | _(empty)_             | Basic-auth password for `/_diag/`; empty disables the console        |
 
 The release version lives in the repository's `VERSION` file, not in an
 environment variable: the workspace manifests, the game client's build, the

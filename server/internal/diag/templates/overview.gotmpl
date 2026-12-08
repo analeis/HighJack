@@ -1,0 +1,171 @@
+{{define "overview.html"}}{{template "head" .}}
+<section class="tiles">
+  <div class="tile"><span>Uptime</span><strong>{{.Uptime}}</strong></div>
+  <div class="tile"><span>Live matches</span><strong>{{.MatchCount}}</strong></div>
+  <div class="tile"><span>Goroutines</span><strong>{{.Runtime.Goroutines}}</strong></div>
+  <div class="tile"><span>Heap in use</span><strong>{{bytes .Runtime.HeapAlloc}}</strong></div>
+</section>
+
+<section>
+  <h2>Live matches</h2>
+  {{if .Matches}}
+  <table class="data">
+    <thead>
+      <tr>
+        <th>Id</th>
+        <th>Phase</th>
+        <th class="num">Round</th>
+        <th class="num">Tick</th>
+        <th class="num">Players</th>
+        <th class="num">Turn</th>
+        <th>Turn phase</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{range .Matches}}
+      <tr>
+        <td><code>{{.ID}}</code></td>
+        <td>{{.Phase}}</td>
+        <td class="num">{{.Round}}</td>
+        <td class="num">{{.Tick}}</td>
+        <td class="num">{{.ActivePlayers}}/{{.Players}}</td>
+        <td class="num">{{.TurnSeat}}</td>
+        <td>{{.TurnPhase}}</td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+  {{else}}
+  <p class="empty">No live matches.</p>
+  {{end}}
+</section>
+
+<div class="columns">
+  <section>
+    <h2>Process</h2>
+    <table class="data">
+      <tbody>
+        <tr>
+          <th>Version</th>
+          <td><code>v{{.Version}}</code></td>
+        </tr>
+        <tr>
+          <th>Commit</th>
+          <td><code>{{.Commit}}</code></td>
+        </tr>
+        <tr>
+          <th>Go</th>
+          <td>{{.Runtime.GoVersion}}</td>
+        </tr>
+        <tr>
+          <th>GOMAXPROCS</th>
+          <td class="num">{{.Runtime.GOMAXPROCS}}</td>
+        </tr>
+        <tr>
+          <th>Heap allocated</th>
+          <td class="num">{{bytes .Runtime.HeapAlloc}}</td>
+        </tr>
+        <tr>
+          <th>Heap reserved</th>
+          <td class="num">{{bytes .Runtime.HeapSys}}</td>
+        </tr>
+        <tr>
+          <th>Heap objects</th>
+          <td class="num">{{.Runtime.HeapObjects}}</td>
+        </tr>
+        <tr>
+          <th>GC runs</th>
+          <td class="num">{{.Runtime.NumGC}}</td>
+        </tr>
+        <tr>
+          <th>Started</th>
+          <td><code>{{.Started.Format "2006-01-02 15:04:05"}}</code></td>
+        </tr>
+        <tr>
+          <th>Database</th>
+          <td>
+            <code>{{if .Database}}{{.Database}}{{else}}disabled{{end}}</code>{{if .Database}} ·
+            {{bytes .DatabaseSize}}{{end}}
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>Gauges</h2>
+    {{if .GaugeKeys}}
+    <table class="data">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th class="num">Value</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{range $k := .GaugeKeys}}
+        <tr>
+          <td><code>{{$k}}</code></td>
+          <td class="num">{{index $.Metrics.Gauges $k}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+    {{else}}
+    <p class="empty">No gauges recorded yet.</p>
+    {{end}}
+  </section>
+</div>
+
+<section>
+  <h2>Timings</h2>
+  {{if .TimingKeys}}
+  <table class="data">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th class="num">Count</th>
+        <th class="num">Average ms</th>
+        <th class="num">Max ms</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{range $k := .TimingKeys}}{{with index $.Metrics.Timings $k}}
+      <tr>
+        <td><code>{{$k}}</code></td>
+        <td class="num">{{.Count}}</td>
+        <td class="num">{{avg .SumMs .Count}}</td>
+        <td class="num">{{.MaxMs}}</td>
+      </tr>
+      {{end}}{{end}}
+    </tbody>
+  </table>
+  {{else}}
+  <p class="empty">No timings recorded yet.</p>
+  {{end}}
+</section>
+
+<section>
+  <h2>Counters</h2>
+  {{if .CounterKeys}}
+  <table class="data">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th class="num">Value</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{range $k := .CounterKeys}}
+      <tr>
+        <td><code>{{$k}}</code></td>
+        <td class="num">{{index $.Metrics.Counters $k}}</td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+  {{else}}
+  <p class="empty">No counters recorded yet.</p>
+  {{end}}
+</section>
+{{template "foot" .}}{{end}}

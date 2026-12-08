@@ -1,70 +1,88 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { Badge } from '@highjack/ui';
 import { GAME_URL } from '../lib/site-config';
+
+const steps = [
+  {
+    n: '01',
+    title: 'Open the client',
+    body: 'The game runs in your browser. Nothing to install, no account to make.',
+  },
+  {
+    n: '02',
+    title: 'Name your seat',
+    body: 'Create a private table, or paste the match id someone shared with you.',
+  },
+  {
+    n: '03',
+    title: 'Deal everyone in',
+    body: 'Share the id, ready up, and the host starts the match.',
+  },
+];
 ---
 
 <BaseLayout
   title="The game — HighJack"
   description="What HighJack can play today: a private match with dice, property, rent, tax and bankruptcy, decided by an authoritative server."
 >
-  <header class="border-b border-line-subtle pb-12">
-    <p class="m-0 font-mono text-xs uppercase tracking-widest text-gold-500">Playable now</p>
-    <h1 class="mb-0 mt-4 font-display text-4xl sm:text-5xl">What you can play</h1>
-    <p class="mb-0 mt-5 max-w-2xl text-lg leading-relaxed text-muted-400">
-      The current release is the core board loop. Create a private match, share its id, and take
-      turns rolling, buying and paying rent. The server decides every outcome.
+  <header class="border-b border-line-ink-subtle pb-12">
+    <p class="m-0 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.18em] text-stone-500">
+      <span class="h-px w-8 bg-brass-600" aria-hidden="true"></span>
+      Playable now
+    </p>
+    <h1 class="mb-0 mt-6 font-display text-3xl text-ink-900 sm:text-4xl lg:text-5xl">The table is open</h1>
+    <p class="mb-0 mt-5 max-w-2xl text-lg leading-relaxed text-stone-600">
+      The core board loop: roll, move, buy, pay rent, go bankrupt, last player standing. The
+      server decides every outcome.
     </p>
     {
-      GAME_URL && (
+      GAME_URL ? (
         <p class="mb-0 mt-8">
           <a
             href={GAME_URL}
-            class="inline-block rounded-md bg-gold-500 px-6 py-3 text-sm font-semibold text-felt-950 no-underline transition-colors hover:bg-gold-400"
+            class="inline-block rounded-md bg-brass-500 px-6 py-3 text-sm font-semibold text-ink-950 no-underline transition-colors hover:bg-brass-400"
           >
             Play HighJack
           </a>
+        </p>
+      ) : (
+        <p class="mb-0 mt-8 max-w-2xl border-l-2 border-brass-600 pl-5 text-sm leading-relaxed text-stone-600">
+          This build has no game client URL configured. Run one locally with
+          <code class="ml-1 rounded bg-ink-950 px-2 py-1 font-mono text-xs text-brass-400">
+            bun run dev:game
+          </code>
         </p>
       )
     }
   </header>
 
-  <section class="border-b border-line-subtle py-14" aria-labelledby="turn-title">
-    <h2 id="turn-title" class="m-0 font-display text-2xl text-cream-100 sm:text-3xl">
-      How a turn works
-    </h2>
-    <ol class="mt-8 grid list-none gap-10 p-0 md:grid-cols-2">
-      <li class="border-t border-line-subtle pt-5">
-        <p class="m-0 font-mono text-xs text-gold-500">01</p>
-        <h3 class="mb-2 mt-3 font-display text-xl font-semibold text-cream-100">You act</h3>
-        <p class="m-0 text-sm leading-relaxed text-muted-400">
-          Roll the dice, then choose to buy or decline the property you land on. End the turn when
-          you are done.
-        </p>
-      </li>
-      <li class="border-t border-line-subtle pt-5">
-        <p class="m-0 font-mono text-xs text-gold-500">02</p>
-        <h3 class="mb-2 mt-3 font-display text-xl font-semibold text-cream-100">
-          The server decides
-        </h3>
-        <p class="m-0 text-sm leading-relaxed text-muted-400">
-          It applies your action, charges rent, awards bonuses and advances the turn. Your browser
-          receives the result and draws it.
-        </p>
-      </li>
+  <section class="border-b border-line-ink-subtle py-14" aria-labelledby="steps-title">
+    <h2 id="steps-title" class="m-0 font-display text-3xl text-ink-900">From link to table</h2>
+    <ol class="mt-10 grid list-none gap-8 p-0 md:grid-cols-3">
+      {
+        steps.map((step) => (
+          <li class="border-t border-line-ink-subtle pt-5">
+            <span class="font-display text-lg italic text-brass-700">{step.n}</span>
+            <h3 class="mb-0 mt-3 font-display text-xl text-ink-900">{step.title}</h3>
+            <p class="mb-0 mt-2 text-sm leading-relaxed text-stone-600">{step.body}</p>
+          </li>
+        ))
+      }
     </ol>
   </section>
 
-  <section class="border-b border-line-subtle py-14" aria-labelledby="authority-title">
-    <h2 id="authority-title" class="m-0 font-display text-2xl text-cream-100 sm:text-3xl">
-      Who decides what happens
-    </h2>
-    <div
-      class="mt-6 overflow-x-auto border-l-2 border-l-gold-500 py-2 pl-6"
-      tabindex={0}
-      aria-label="Action flow diagram, scrollable"
-    >
-      <pre class="m-0 min-w-[28rem] font-mono text-xs leading-loose text-muted-400 sm:text-sm"><code>Your choice
+  <section class="border-b border-line-ink-subtle py-14" aria-labelledby="authority-title">
+    <div class="grid gap-10 md:grid-cols-[0.8fr_1.2fr] md:gap-16">
+      <h2 id="authority-title" class="m-0 font-display text-3xl text-ink-900">
+        One referee, no disputed rolls
+      </h2>
+      <div class="min-w-0">
+        <div
+          class="overflow-x-auto border-l-2 border-brass-600 py-2 pl-6"
+          tabindex={0}
+          aria-label="Action flow diagram, scrollable"
+        >
+          <pre class="m-0 min-w-[26rem] font-mono text-xs leading-loose text-stone-600 sm:text-sm"><code>Your choice
     ↓
 Action sent to the server
     ↓
@@ -73,40 +91,26 @@ Engine applies one transition
 Events describe what changed
     ↓
 Every player sees the same state</code></pre>
+        </div>
+        <p class="mt-6 mb-0 text-sm leading-relaxed text-stone-600">
+          The browser only requests and renders. Rolls come from a seeded stream, so the same seed
+          and the same actions reproduce the same match.
+        </p>
+      </div>
     </div>
-    <p class="mt-5 max-w-3xl text-sm leading-relaxed text-muted-400">
-      The browser only requests and renders. Rolls come from a seeded stream, so the same seed and
-      the same actions reproduce the same match.
-    </p>
   </section>
 
-  <section class="border-l-2 border-l-gold-500 py-2 pl-6 my-14" aria-label="Development status">
-    <h2 class="m-0 flex flex-wrap items-center gap-3 font-display text-lg font-semibold text-cream-100">
-      Current status
-      <Badge tone="gold">Playable</Badge>
-    </h2>
-    <p class="mt-3 mb-0 max-w-3xl text-sm leading-relaxed text-muted-400">
-      Two to eight players can join one private match. The board loop covers dice, movement,
-      buying, rent, tax, bankruptcy and victory. The client is a Solid app over a canvas board; it
-      renders server state and does not compute outcomes.
-      {
-        GAME_URL ? (
-          'Use the Play HighJack button above to open the deployed client.'
-        ) : (
-          <>
-            Run it locally with:
-            <code class="ml-1 rounded bg-felt-800 px-2 py-1 font-mono text-xs text-gold-400">
-              bun run dev:game
-            </code>
-          </>
-        )
-      }
-    </p>
-    <p class="mb-0 mt-4 text-sm leading-relaxed text-muted-400">
-      Trading, auctions and the other systems are not playable yet. Their status is listed on the
-      <a class="text-gold-400 underline underline-offset-2 hover:text-cream-100" href="/features"
-        >features page</a
-      >.
+  <section class="py-14" aria-labelledby="status-title">
+    <div class="flex flex-wrap items-baseline justify-between gap-4">
+      <h2 id="status-title" class="m-0 font-display text-2xl text-ink-900">What is in this build</h2>
+      <a class="text-sm font-semibold text-brass-700 underline underline-offset-4 hover:text-ink-900" href="/features">
+        System status →
+      </a>
+    </div>
+    <p class="mt-4 mb-0 max-w-3xl text-sm leading-relaxed text-stone-600">
+      Two to eight players join one private match. The board loop covers dice, movement, buying,
+      rent, tax, bankruptcy and victory. Trading, auctions and the casino systems are designed but
+      not playable; the features page marks each one honestly.
     </p>
   </section>
 </BaseLayout>

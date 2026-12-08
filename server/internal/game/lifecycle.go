@@ -23,6 +23,10 @@ func (r LifecycleRuleset) Handle(state *GameState, cfg *GameConfig, actor Player
 		return r.leave(state, actor)
 	case PlayerReadyAction:
 		return r.ready(state, actor, a)
+	case PlayerProfileAction:
+		return r.profile(state, actor, a)
+	case ConfigureMatchAction:
+		return r.configure(state, actor, a)
 	case GameStartAction:
 		return r.start(state, cfg, actor, rng)
 	default:
@@ -57,6 +61,8 @@ func (r LifecycleRuleset) join(state *GameState, cfg *GameConfig, a PlayerJoinAc
 	player := Player{
 		ID:     DeriveMatchPlayerID(matchSeed, seat),
 		Name:   strings.Clone(a.DisplayName),
+		Icon:   DefaultPlayerIcon(seat),
+		Color:  DefaultPlayerColor(seat),
 		Seat:   seat,
 		Money:  cfg.StartingMoney,
 		Status: PlayerActive,
@@ -68,6 +74,8 @@ func (r LifecycleRuleset) join(state *GameState, cfg *GameConfig, a PlayerJoinAc
 		&PlayerJoinedEvent{
 			PlayerID:      player.ID,
 			Name:          player.Name,
+			Icon:          player.Icon,
+			Color:         player.Color,
 			Seat:          player.Seat,
 			StartingMoney: player.Money,
 		},
@@ -182,6 +190,75 @@ func (r LifecycleRuleset) ready(state *GameState, actor PlayerID, a PlayerReadyA
 	p := next.PlayerByID(actor)
 	p.Ready = a.Ready
 	events := []Event{&PlayerReadyChangedEvent{PlayerID: actor, Ready: a.Ready}}
+	return next, events, nil
+}
+
+// profile changes the caller's own name, icon and color. Lobby only: once the
+// match starts, the names on the board are part of the recorded game.
+func (r LifecycleRuleset) profile(state *GameState, actor PlayerID, a PlayerProfileAction) (*GameState, []Event, error) {
+	if state.Phase != PhaseLobby {
+		return nil, nil, ErrOutOfPhase
+	}
+	player := state.PlayerByID(actor)
+	if player == nil {
+		return nil, nil, ErrPlayerNotInGame
+	}
+	name := strings.TrimSpace(a.Name)
+	if err := validateDisplayName(name); err != nil {
+		return nil, nil, fmt.Errorf("%w: %s", ErrInvalidName, err)
+	}
+	if err := validatePlayerIdentity(a.Icon, a.Color); err != nil {
+		return nil, nil, err
+	}
+	if player.Name == name && player.Icon == a.Icon && player.Color == a.Color {
+		return nil, nil, ErrNoChange
+	}
+
+	next := state.Clone()
+	p := next.PlayerByID(actor)
+	p.Name = strings.Clone(name)
+	p.Icon = a.Icon
+	p.Color = a.Color
+	events := []Event{&PlayerProfileChangedEvent{
+		PlayerID: actor, Name: p.Name, Icon: p.Icon, Color: p.Color,
+	}}
+	return next, events, nil
+}
+
+// configure replaces the table's rules at the host's request while still in
+// the lobby. The board is rebuilt from the new config, everyone returns to
+// Start with the new starting chips, and every ready flag clears: consent to
+// the old rules is not consent to the new ones.
+func (r LifecycleRuleset) configure(state *GameState, actor PlayerID, a ConfigureMatchAction) (*GameState, []Event, error) {
+	if state.Phase != PhaseLobby {
+		return nil, nil, ErrOutOfPhase
+	}
+	host := state.Host()
+	if host == nil || host.ID != actor {
+		return nil, nil, ErrNotPermitted
+	}
+	if err := a.Config.Validate(); err != nil {
+		return nil, nil, fmt.Errorf("%w: %s", ErrInvalidConfig, err)
+	}
+	if len(state.Players) > a.Config.PlayerCount.Max {
+		return nil, nil, ErrGameFull
+	}
+	hash, err := a.Config.Hash()
+	if err != nil {
+		return nil, nil, fmt.Errorf("hash config: %w", err)
+	}
+
+	next := state.Clone()
+	next.Board = newBoardRuntime(&a.Config)
+	for i := range next.Players {
+		next.Players[i].Money = a.Config.StartingMoney
+		next.Players[i].Position = 0
+		next.Players[i].Ready = false
+	}
+	next.ConfigHash = hash
+	events := []Event{&MatchConfiguredEvent{
+		PlayerID: actor, Config: a.Config, ConfigHash: hash,
+	}}
 	return next, events, nil
 }
 

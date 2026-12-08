@@ -30,6 +30,8 @@ describe('the board in words', () => {
           {
             playerId: 'p1',
             name: 'Ace',
+            icon: 'chip',
+            color: 'brass',
             seat: 0,
             money: 1500,
             status: 'eliminated',

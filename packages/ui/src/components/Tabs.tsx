@@ -75,10 +75,10 @@ export function Tabs(props: TabsProps & { children?: JSX.Element }) {
             aria-controls={`panel-${tab.id}`}
             tabIndex={props.value === tab.id ? 0 : -1}
             onClick={() => props.onChange(tab.id)}
-            class={`cursor-pointer rounded-md px-3.5 py-2 text-sm font-bold transition-colors duration-fast ${
+            class={`cursor-pointer border-b-2 bg-transparent px-1 py-2.5 text-sm font-semibold transition-colors duration-fast ${
               props.value === tab.id
-                ? 'bg-felt-700 text-gold-400 shadow-card'
-                : 'text-muted-400 hover:bg-felt-800 hover:text-cream-100'
+                ? 'border-brass-500 text-inherit'
+                : 'border-transparent text-stone-400 hover:text-inherit'
             }`}
           >
             {tab.label}

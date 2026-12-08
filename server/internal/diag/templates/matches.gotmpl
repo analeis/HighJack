@@ -1,0 +1,37 @@
+{{define "matches.html"}}{{template "head" .}}
+<h2>Live matches</h2>
+{{if .Matches}}
+<table class="data">
+  <thead>
+    <tr>
+      <th>Id</th>
+      <th>Phase</th>
+      <th class="num">Round</th>
+      <th class="num">Tick</th>
+      <th class="num">Players</th>
+      <th class="num">Turn</th>
+      <th>Turn phase</th>
+    </tr>
+  </thead>
+  <tbody>
+    {{range .Matches}}
+    <tr>
+      <td><code>{{.ID}}</code></td>
+      <td>{{.Phase}}</td>
+      <td class="num">{{.Round}}</td>
+      <td class="num">{{.Tick}}</td>
+      <td class="num">{{.ActivePlayers}}/{{.Players}}</td>
+      <td class="num">{{.TurnSeat}}</td>
+      <td>{{.TurnPhase}}</td>
+    </tr>
+    {{end}}
+  </tbody>
+</table>
+{{else}}
+<p class="empty">No live matches. The registry is empty.</p>
+{{end}}
+<p class="note">
+  Matches are in memory for one game at a time. A restart marks them interrupted; a table with no
+  connected players is reclaimed after the idle TTL.
+</p>
+{{template "foot" .}}{{end}}

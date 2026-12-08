@@ -22,6 +22,7 @@ import { ActionDock } from './components/ActionDock.tsx';
 import { Announcer } from './components/Announcer.tsx';
 import { BoardTextEquivalent, StageCanvas } from './components/BoardView.tsx';
 import { Lobby } from './components/Lobby.tsx';
+import { TableLobby } from './components/TableLobby.tsx';
 import { SidePanel } from './components/SidePanel.tsx';
 import { StatusBanner } from './components/StatusBanner.tsx';
 import { TopBar } from './components/TopBar.tsx';
@@ -46,6 +47,8 @@ export function App(): JSX.Element {
     setDisplayName(v);
   };
   const [entering, setEntering] = createSignal(false);
+  // A shared link prefills the join form; it never claims a seat by itself.
+  const [pendingMatch, setPendingMatch] = createSignal('');
   let connection: GameConnection | null = null;
 
   onMount(() => {
@@ -161,11 +164,11 @@ export function App(): JSX.Element {
     history.replaceState(null, '', `?match=${encodeURIComponent(matchId)}`);
   };
 
-  const enterMatch = async (): Promise<void> => {
+  const enterMatch = async (config: GameConfig): Promise<void> => {
     setEntering(true);
     gameStore.setLastError('');
     try {
-      const created = await createMatch(SERVER_URL);
+      const created = await createMatch(SERVER_URL, config);
       await openSeat(created.matchId, displayName() || 'Player');
     } catch (err) {
       gameStore.setLastError(err instanceof Error ? err.message : 'could not join');
@@ -199,8 +202,9 @@ export function App(): JSX.Element {
       connection.connect();
       return;
     }
-    // Someone shared a link: claim a seat at their table.
-    void joinExisting(matchId);
+    // Someone shared a link: prefill the join form, but let them confirm the
+    // name before a seat is claimed.
+    setPendingMatch(matchId);
   });
 
   const act = async (type: ActionType, extra: Record<string, unknown> = {}): Promise<void> => {
@@ -247,7 +251,7 @@ export function App(): JSX.Element {
   });
 
   return (
-    <div class="flex h-dvh flex-col overflow-hidden bg-felt-950">
+    <div class="flex h-dvh flex-col overflow-hidden bg-ink-950">
       <Announcer />
       <TopBar />
       <Show
@@ -259,28 +263,39 @@ export function App(): JSX.Element {
             onEnter={enterMatch}
             onJoin={joinExisting}
             busy={entering()}
+            initialMatchId={pendingMatch()}
           />
         }
       >
         {(view) => (
-          // The stage is the only element that grows; the dock stays a
-          // compact strip beneath it. Keeping the dock out of the
-          // absolutely-positioned stage area is what makes the mobile
-          // layout usable at all.
-          <>
-            <div
-              ref={(el) => (stageEl = el)}
-              tabIndex={-1}
-              aria-label="Match board and actions"
-              class="relative min-h-0 flex-1"
-            >
-              <StageCanvas ref={(el) => (canvasRef = el)} />
-              <BoardTextEquivalent />
-              <SidePanel state={view()} />
-              <StatusBanner />
-            </div>
-            <ActionDock state={view()} onAct={act} />
-          </>
+          // The lobby is its own surface, not the board with different buttons:
+          // there is nothing to render on a table that has not started, and the
+          // members, invite and rules need room. The board returns for play.
+          <Show
+            when={view().phase === 'lobby'}
+            fallback={
+              // The stage is the only element that grows; the dock stays a
+              // compact strip beneath it. Keeping the dock out of the
+              // absolutely-positioned stage area is what makes the mobile
+              // layout usable at all.
+              <>
+                <div
+                  ref={(el) => (stageEl = el)}
+                  tabIndex={-1}
+                  aria-label="Match board and actions"
+                  class="relative min-h-0 flex-1"
+                >
+                  <StageCanvas ref={(el) => (canvasRef = el)} />
+                  <BoardTextEquivalent />
+                  <SidePanel state={view()} />
+                  <StatusBanner />
+                </div>
+                <ActionDock state={view()} onAct={act} />
+              </>
+            }
+          >
+            <TableLobby state={view()} onAct={act} pending={gameStore.pendingAction()} />
+          </Show>
         )}
       </Show>
     </div>

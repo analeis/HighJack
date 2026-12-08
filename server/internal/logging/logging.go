@@ -45,12 +45,24 @@ type Options struct {
 	Level   Level
 }
 
+// Handler builds the process log handler: single-line JSON on stdout at the
+// configured level.
+func Handler(opts Options) slog.Handler {
+	return slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
+		Level: slog.Level(opts.Level),
+	})
+}
+
 // New builds the process-wide base logger. Fields set here appear on every
 // log line: service name and build version at minimum.
 func New(opts Options) *slog.Logger {
-	handler := slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
-		Level: slog.Level(opts.Level),
-	})
+	return NewFrom(Handler(opts), opts)
+}
+
+// NewFrom builds the base logger around an already-constructed handler. It
+// exists so a diagnostics wrapper can tee records without changing what the
+// application logs or where.
+func NewFrom(handler slog.Handler, opts Options) *slog.Logger {
 	return slog.New(handler).With(
 		slog.String("service", opts.Service),
 		slog.String("version", opts.Version),

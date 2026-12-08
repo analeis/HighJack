@@ -13,7 +13,7 @@ func (MatchRuleset) Name() string { return "match/v1" }
 
 func (r MatchRuleset) Handle(state *GameState, cfg *GameConfig, actor PlayerID, action Action, rng Rng) (*GameState, []Event, error) {
 	switch action.(type) {
-	case PlayerJoinAction, PlayerLeaveAction, PlayerReadyAction, GameStartAction:
+	case PlayerJoinAction, PlayerLeaveAction, PlayerReadyAction, PlayerProfileAction, ConfigureMatchAction, GameStartAction:
 		return r.Lifecycle.Handle(state, cfg, actor, action, rng)
 	case RollDiceAction, BuyPropertyAction, DeclineBuyAction, EndTurnAction:
 		return r.Board.Handle(state, cfg, actor, action, rng)

@@ -1,0 +1,43 @@
+{{define "logs.html"}}{{template "head" .}}
+<h2>Logs</h2>
+<form class="filters" method="get" action="{{.BasePath}}/logs">
+  <label>Level
+    <select name="level" id="level">
+      <option value="debug" {{if eq .Level "debug"}}selected{{end}}>debug</option>
+      <option value="info" {{if eq .Level "info"}}selected{{end}}>info</option>
+      <option value="warn" {{if eq .Level "warn"}}selected{{end}}>warn</option>
+      <option value="error" {{if eq .Level "error"}}selected{{end}}>error</option>
+    </select>
+  </label>
+  <label>Search <input type="search" name="q" id="q" value="{{.Query}}" placeholder="message or attribute" /></label>
+  <button type="submit">Filter</button>
+  <a class="json" href="{{.BasePath}}/logs.json?level={{.Level}}&amp;q={{.Query}}">logs.json</a>
+</form>
+
+<div class="tail-actions">
+  <button type="button" id="tail-toggle">Start live tail</button>
+  <button type="button" id="tail-clear">Clear</button>
+  <span class="note">The tail follows the level and search filters above.</span>
+</div>
+<pre id="log-tail" aria-live="polite" aria-label="Live log tail"></pre>
+
+{{if .Logs}}
+<table class="data logs">
+  <thead><tr><th>Time</th><th>Level</th><th>Message</th><th>Attributes</th></tr></thead>
+  <tbody>
+    {{range .Logs}}
+    <tr>
+      <td><code>{{clock .Time}}</code></td>
+      <td><span class="lvl lvl-{{.Level}}">{{.Level}}</span></td>
+      <td>{{.Message}}</td>
+      <td>{{range .AttrList}}<code class="attr">{{.}}</code> {{end}}</td>
+    </tr>
+    {{end}}
+  </tbody>
+</table>
+{{else}}<p class="empty">Nothing in the recent log window matches.</p>{{end}}
+<p class="note">
+  This is the recent in-memory window (bounded). Stdout remains the durable stream in the Render
+  logs; nothing here is persisted.
+</p>
+{{template "foot" .}}{{end}}

@@ -5,65 +5,84 @@
  * `@theme inline` block in index.css references these names, so the names are
  * part of the public surface and the values are not.
  *
- * The palette is deliberately narrow: one near-neutral surface scale, one warm
- * ivory ink scale, and a single gold accent. Colour is information, not
- * decoration. The old felt-green-everywhere scheme made every element look like
- * a card at a casino theme night; green is now reserved for the board itself.
+ * One material family, two grounds:
  *
- * Every foreground token clears WCAG AA on the darkest surface.
+ *   ink    the lacquered dark ground (game client, diagnostics)
+ *   paper  warm printed stock (website ground, text on ink)
+ *   stone  secondary text
+ *   brass  the one accent: actions, active state, key numbers
+ *   oxblood risk and loss
+ *   baize  the table, and success
+ *   violet a rare jewel, for player identity only
+ *
+ * Colour is information, not decoration. Brass never fills a large surface;
+ * oxblood and baize never decorate. Every foreground token used as text is
+ * checked against WCAG AA on its ground.
  */
 :root {
   color-scheme: dark;
 
-  /* ---- surfaces ---------------------------------------------------------- */
-  --hj-color-felt-950: #0a0c0b;
-  --hj-color-felt-900: #121614;
-  --hj-color-felt-800: #191e1b;
-  --hj-color-felt-700: #222824;
-  --hj-color-felt-600: #2b322d;
-  --hj-color-felt-500: #384039;
+  /* ---- ink: the dark ground ---------------------------------------------- */
+  --hj-color-ink-950: #0b0a08;
+  --hj-color-ink-900: #12100c;
+  --hj-color-ink-800: #1a1712;
+  --hj-color-ink-700: #241f18;
+  --hj-color-ink-600: #2e2820;
+  --hj-color-ink-500: #3a332a;
 
-  --hj-color-surface-base: var(--hj-color-felt-900);
-  --hj-color-surface-raised: #151a17;
-  --hj-color-surface-overlay: #1d231f;
-  --hj-color-surface-inverse: var(--hj-color-cream-100);
+  /* ---- paper: warm stock ------------------------------------------------- */
+  --hj-color-paper-100: #f2ece0;
+  --hj-color-paper-200: #e8e0d2;
+  --hj-color-paper-300: #cfc4b0;
 
-  /* ---- ink --------------------------------------------------------------- */
-  --hj-color-cream-100: #f2efe8;
-  --hj-color-cream-300: #d8d3c8;
-  --hj-color-muted-400: #a29e94;
-  --hj-color-muted-500: #858078;
+  /* ---- stone: secondary text --------------------------------------------- */
+  --hj-color-stone-400: #a89d8b;
+  --hj-color-stone-500: #837a6b;
+  --hj-color-stone-600: #6b6356;
 
-  /* ---- accent ------------------------------------------------------------ */
-  /* One gold. Used for the active item, the primary action and key numbers. */
-  --hj-color-gold-500: #d4a94f;
-  --hj-color-gold-400: #e6c272;
-  --hj-color-gold-600: #b8893a;
-  --hj-color-gold-700: #8a692e;
+  /* ---- brass: the one accent --------------------------------------------- */
+  --hj-color-brass-300: #e8ce96;
+  --hj-color-brass-400: #d9b877;
+  --hj-color-brass-500: #c39a52;
+  --hj-color-brass-600: #9c7638;
+  --hj-color-brass-700: #6f5226;
 
-  /* ---- semantic ---------------------------------------------------------- */
-  /* Stakes, gains and the occasional wildcard. Rare by design. */
-  --hj-color-crimson-500: #d4695f;
-  --hj-color-crimson-400: #e08479;
-  --hj-color-crimson-600: #b04f47;
+  /* ---- oxblood: risk and loss -------------------------------------------- */
+  --hj-color-oxblood-400: #a95656;
+  --hj-color-oxblood-500: #8a3a3a;
+  --hj-color-oxblood-600: #6e2b2b;
 
-  --hj-color-teal-500: #6fb98f;
-  --hj-color-teal-400: #8ccfac;
-  --hj-color-teal-600: #4f9a72;
+  /* ---- baize: the table, and success ------------------------------------- */
+  --hj-color-baize-400: #5c9175;
+  --hj-color-baize-500: #2e5c48;
+  --hj-color-baize-600: #234839;
+  --hj-color-baize-700: #1c3d30;
 
-  --hj-color-violet-500: #a38ce0;
+  /* ---- violet: a rare jewel ---------------------------------------------- */
   --hj-color-violet-400: #b9a8ea;
-  --hj-color-violet-600: #806cc0;
+  --hj-color-violet-500: #9c86d6;
+  --hj-color-violet-600: #7a63b8;
+
+  /* ---- semantic surfaces (dark ground) ----------------------------------- */
+  --hj-color-surface-base: var(--hj-color-ink-900);
+  --hj-color-surface-raised: var(--hj-color-ink-800);
+  --hj-color-surface-overlay: var(--hj-color-ink-700);
+  --hj-color-surface-inverse: var(--hj-color-paper-100);
 
   /* ---- lines ------------------------------------------------------------- */
-  --hj-color-line-subtle: rgba(242, 239, 232, 0.1);
-  --hj-color-line-strong: rgba(242, 239, 232, 0.18);
+  /* On ink. */
+  --hj-color-line-subtle: rgba(242, 236, 224, 0.1);
+  --hj-color-line-strong: rgba(242, 236, 224, 0.2);
+  /* On paper. */
+  --hj-color-line-ink-subtle: rgba(11, 10, 8, 0.12);
+  --hj-color-line-ink-strong: rgba(11, 10, 8, 0.24);
 
   /* ---- typography -------------------------------------------------------- */
-  --hj-font-display:
-    'Bricolage Grotesque Variable', 'Space Grotesk Variable', system-ui, sans-serif;
-  --hj-font-body: 'Space Grotesk Variable', system-ui, sans-serif;
-  --hj-font-mono: 'Space Mono', ui-monospace, monospace;
+  /* A high-contrast serif for display, a quiet grotesque for UI, a mono for
+   * money and machine text. Three roles, no overlap. */
+  --hj-font-display: 'Fraunces Variable', 'Iowan Old Style', Georgia, serif;
+  --hj-font-body: 'Instrument Sans Variable', system-ui, sans-serif;
+  --hj-font-mono: 'IBM Plex Mono', ui-monospace, monospace;
 
   /* A clear jump between steps, so hierarchy does not depend on colour. */
   --hj-text-xs: 0.75rem;
@@ -90,29 +109,30 @@
   --hj-space-20: 5rem;
   --hj-space-24: 6rem;
 
-  /* ---- radii: quieter corners -------------------------------------------- */
-  --hj-radius-sm: 0.25rem;
-  --hj-radius-md: 0.5rem;
-  --hj-radius-lg: 0.75rem;
-  --hj-radius-xl: 1rem;
+  /* ---- radii: drawn, not rounded ------------------------------------------ */
+  --hj-radius-sm: 0.125rem;
+  --hj-radius-md: 0.25rem;
+  --hj-radius-lg: 0.5rem;
+  --hj-radius-xl: 0.75rem;
   --hj-radius-pill: 999px;
 
-  /* ---- elevation: barely-there shadows ------------------------------------ */
-  --hj-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --hj-shadow-raised: 0 1px 3px rgba(0, 0, 0, 0.45), 0 12px 32px -20px rgba(0, 0, 0, 0.7);
-  --hj-shadow-gold-glow: 0 0 0 1px rgba(212, 169, 79, 0.3), 0 6px 24px -8px rgba(212, 169, 79, 0.3);
+  /* ---- elevation: reserved for overlays ----------------------------------- */
+  --hj-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --hj-shadow-raised: 0 1px 3px rgba(0, 0, 0, 0.4), 0 16px 40px -24px rgba(0, 0, 0, 0.8);
+  --hj-shadow-brass-glow:
+    0 0 0 1px rgba(195, 154, 82, 0.35), 0 8px 28px -12px rgba(195, 154, 82, 0.35);
 
   /* ---- motion ------------------------------------------------------------ */
   --hj-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --hj-ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
   --hj-duration-fast: 120ms;
   --hj-duration-normal: 200ms;
-  --hj-duration-slow: 360ms;
+  --hj-duration-slow: 320ms;
 
   /* ---- focus ------------------------------------------------------------- */
-  --hj-focus-ring: 0 0 0 2px var(--hj-color-felt-950), 0 0 0 4px var(--hj-color-gold-500);
+  --hj-focus-ring: 0 0 0 2px var(--hj-color-ink-950), 0 0 0 4px var(--hj-color-brass-500);
 
-  /* ---- z-index layers ----------------------------------------------------- */
+  /* ---- z-index layers ---------------------------------------------------- */
   --hj-z-nav: 40;
   --hj-z-overlay: 50;
   --hj-z-toast: 60;

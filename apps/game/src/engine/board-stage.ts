@@ -17,34 +17,74 @@ import type { UiPlayer, UiSpace, UiTurn } from '../state/game-store.ts';
  * without updating the tokens first.
  */
 const COLOR = {
-  felt950: 0x0a0c0b,
-  felt700: 0x222824,
-  felt600: 0x2b322d,
-  felt500: 0x384039,
-  gold500: 0xd4a94f,
-  gold700: 0x8a692e,
-  cream100: 0xf2efe8,
-  muted400: 0xa29e94,
-  violet500: 0xa38ce0,
-  crimson500: 0xd4695f,
+  ink950: 0x0b0a08,
+  ink800: 0x1a1712,
+  ink700: 0x241f18,
+  ink600: 0x2e2820,
+  ink500: 0x3a332a,
+  paper100: 0xf2ece0,
+  paper300: 0xcfc4b0,
+  stone400: 0xa89d8b,
+  stone500: 0x837a6b,
+  brass400: 0xd9b877,
+  brass500: 0xc39a52,
+  brass600: 0x9c7638,
+  brass700: 0x6f5226,
+  baize500: 0x2e5c48,
+  baize600: 0x234839,
+  baize700: 0x1c3d30,
+  oxblood500: 0x8a3a3a,
+  violet500: 0x9c86d6,
 } as const;
 
-// Token-backed player colours are taken from the mirror; the two that have no
-// token (blue and pink) are kept as distinct player identifiers.
+const DISPLAY_FONT = 'Fraunces Variable, Georgia, serif';
+const UI_FONT = 'Instrument Sans Variable, system-ui, sans-serif';
+
+// Player identity needs more hues than the material palette carries. The first
+// entries are the shipped tokens; the rest are jewel companions chosen to stay
+// distinguishable on the baize and are always paired with an initial.
 const PLAYER_COLORS = [
-  COLOR.gold500,
+  COLOR.brass500,
   COLOR.violet500,
-  0x2fb89a,
-  COLOR.crimson500,
+  COLOR.baize500,
+  COLOR.oxblood500,
   0x6aa9e0,
   0xe08ab4,
 ];
+
+/** Player-chosen hue id → canvas colour. Unknown ids fall back by seat. */
+const PLAYER_HUES: Record<string, number> = {
+  brass: COLOR.brass500,
+  violet: COLOR.violet500,
+  baize: COLOR.baize500,
+  oxblood: COLOR.oxblood500,
+  azure: 0x6aa9e0,
+  rose: 0xe08ab4,
+};
+
+const GROUP_COLORS = [
+  COLOR.baize500,
+  COLOR.brass500,
+  COLOR.oxblood500,
+  COLOR.violet500,
+  COLOR.stone400,
+  COLOR.paper300,
+];
+
+function groupColor(group: string): number {
+  let hash = 0;
+  for (const ch of group) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+  return GROUP_COLORS[hash % GROUP_COLORS.length] ?? COLOR.stone400;
+}
 
 interface Slot {
   cx: number;
   cy: number;
   tile: number;
   horizontal: boolean;
+  /** Unit vector pointing from the tile toward the table centre. */
+  inwardX: number;
+  inwardY: number;
 }
 
 export interface BoardStageOptions {
@@ -67,16 +107,18 @@ export async function createBoardStage(
   const app = new Application();
   await app.init({
     canvas,
-    background: COLOR.felt950,
+    background: COLOR.ink950,
     antialias: true,
     resolution: Math.min(window.devicePixelRatio || 1, 2),
     autoDensity: true,
     resizeTo: canvas.parentElement ?? window,
   });
 
-  const boardLayer = new Container();
+  const tableLayer = new Container();
+  const tileLayer = new Container();
+  const centerLayer = new Container();
   const tokenLayer = new Container();
-  app.stage.addChild(boardLayer, tokenLayer);
+  app.stage.addChild(tableLayer, tileLayer, centerLayer, tokenLayer);
 
   let spaces: readonly UiSpace[] = [];
   let players: readonly UiPlayer[] = [];
@@ -93,153 +135,255 @@ export async function createBoardStage(
   const playerColor = (id: string | undefined): number => {
     if (!id) return COLOR.violet500;
     const idx = players.findIndex((p) => p.id === id);
-    return idx >= 0
-      ? (PLAYER_COLORS[idx % PLAYER_COLORS.length] ?? COLOR.violet500)
-      : COLOR.violet500;
+    const chosen = idx >= 0 ? PLAYER_HUES[players[idx]?.color ?? ''] : undefined;
+    return chosen ?? PLAYER_COLORS[Math.max(0, idx) % PLAYER_COLORS.length] ?? COLOR.violet500;
   };
 
+  const label = (
+    text: string,
+    size: number,
+    color: number,
+    weight: '400' | '500' | '600' | '700' | '800',
+  ): Text =>
+    new Text({
+      text,
+      style: new TextStyle({
+        fontFamily: UI_FONT,
+        fontSize: size,
+        fontWeight: weight,
+        fill: color,
+      }),
+    });
+
   const layout = (): void => {
-    boardLayer.removeChildren();
+    tableLayer.removeChildren();
+    tileLayer.removeChildren();
+    centerLayer.removeChildren();
     tokenLayer.removeChildren();
     tokens.clear();
+
     const w = app.screen.width;
     const h = app.screen.height;
     if (spaces.length === 0) return;
 
     const perSide = Math.max(1, Math.ceil(spaces.length / 4));
-    const side = Math.max(140, Math.min(w * 0.94, h * 0.94));
-    const tile = side / perSide;
-    const thickness = tile * 0.74;
+    const side = Math.max(160, Math.min(w * 0.96, h * 0.96));
+    const tile = side / (perSide + 1);
+    const thickness = tile * 0.8;
     const x0 = w / 2 - side / 2;
     const y0 = h / 2 - side / 2;
+    const inner = side - thickness;
 
-    slots = spaces.map((space, i) => {
+    // The table: a baize field inside a brass hairline, sitting on ink.
+    tableLayer.addChild(
+      new Graphics()
+        .roundRect(x0 + thickness / 2, y0 + thickness / 2, inner, inner, tile * 0.35)
+        .fill(COLOR.baize700)
+        .stroke({ width: 1.5, color: COLOR.brass700, alpha: 0.8 }),
+    );
+    tableLayer.addChild(
+      new Graphics()
+        .roundRect(
+          x0 + thickness / 2 + 5,
+          y0 + thickness / 2 + 5,
+          inner - 10,
+          inner - 10,
+          tile * 0.3,
+        )
+        .stroke({ width: 1, color: COLOR.brass600, alpha: 0.35 }),
+    );
+
+    slots = spaces.map((_, i) => {
       const sideIndex = Math.floor(i / perSide);
       const posInSide = i % perSide;
       let cx = 0;
       let cy = 0;
       let horizontal = true;
+      let inwardX = 0;
+      let inwardY = 0;
       if (sideIndex === 0) {
         cx = x0 + (posInSide + 0.5) * tile;
-        cy = y0;
+        cy = y0 + thickness / 2;
+        inwardY = 1;
       } else if (sideIndex === 1) {
-        cx = x0 + side;
+        cx = x0 + side - thickness / 2;
         cy = y0 + (posInSide + 0.5) * tile;
         horizontal = false;
+        inwardX = -1;
       } else if (sideIndex === 2) {
         cx = x0 + side - (posInSide + 0.5) * tile;
-        cy = y0 + side;
+        cy = y0 + side - thickness / 2;
+        inwardY = -1;
       } else {
-        cx = x0;
+        cx = x0 + thickness / 2;
         cy = y0 + side - (posInSide + 0.5) * tile;
         horizontal = false;
+        inwardX = 1;
       }
-      return { cx, cy, tile, horizontal };
+      return { cx, cy, tile, horizontal, inwardX, inwardY };
     });
 
     const activeSeat = turn.phase === 'turn_over' ? -1 : turn.currentSeat;
+    const activePlayer = players.find((p) => p.seat === activeSeat);
 
     spaces.forEach((space, i) => {
       const slot = slots[i];
       if (!slot) return;
       const w2 = slot.horizontal ? tile : thickness;
       const h2 = slot.horizontal ? thickness : tile;
-      const active = players.find((p) => p.seat === activeSeat)?.position === i;
-      const fill = space.owned
-        ? playerColor(space.owner)
-        : space.kind === 'go'
-          ? COLOR.gold700
+      const active = activePlayer?.position === i;
+      const band = space.kind === 'property' ? groupColor(space.group) : null;
+      const fill =
+        space.kind === 'go'
+          ? COLOR.brass700
           : space.kind === 'tax'
-            ? COLOR.crimson500
-            : space.kind === 'neutral'
-              ? COLOR.felt600
-              : COLOR.felt700;
+            ? COLOR.oxblood500
+            : space.owned
+              ? COLOR.ink600
+              : space.kind === 'neutral'
+                ? COLOR.ink700
+                : COLOR.ink800;
+
       const g = new Graphics()
-        .roundRect(-w2 / 2 + 1, -h2 / 2 + 1, w2 - 2, h2 - 2, 5)
+        .roundRect(-w2 / 2 + 1, -h2 / 2 + 1, w2 - 2, h2 - 2, 4)
         .fill(fill)
         .stroke({
-          width: active ? 3 : 1.5,
-          color: active ? COLOR.cream100 : space.kind === 'go' ? COLOR.gold500 : COLOR.felt500,
-          alpha: 0.9,
+          width: active ? 2.5 : 1,
+          color: active ? COLOR.brass400 : space.kind === 'go' ? COLOR.brass500 : COLOR.ink500,
+          alpha: active ? 1 : 0.9,
         });
       g.position.set(slot.cx, slot.cy);
-      boardLayer.addChild(g);
+      tileLayer.addChild(g);
+
+      // The group band sits on the table edge of the tile, like the printed
+      // colour strip on a real board. Ownership adds a brass pin rather than
+      // replacing the band, so group and owner stay separate facts.
+      if (band !== null) {
+        const bandW = slot.horizontal ? w2 - 4 : Math.max(4, h2 * 0.16);
+        const bandH = slot.horizontal ? Math.max(4, h2 * 0.16) : h2 - 4;
+        const bg = new Graphics().roundRect(-bandW / 2, -bandH / 2, bandW, bandH, 2).fill(band);
+        bg.alpha = space.owned ? 1 : 0.75;
+        bg.position.set(
+          slot.cx + slot.inwardX * (slot.horizontal ? 0 : (w2 - bandW) / 2 - 2),
+          slot.cy + slot.inwardY * (slot.horizontal ? (h2 - bandH) / 2 - 2 : 0),
+        );
+        tileLayer.addChild(bg);
+      }
 
       const text =
         space.kind === 'property' ? space.price.toLocaleString('en-US') : space.kind.toUpperCase();
-      const label = new Text({
+      const tileLabel = label(
         text,
-        style: new TextStyle({
-          fontFamily: 'Space Grotesk Variable, system-ui, sans-serif',
-          fontSize: Math.max(9, Math.min(13, tile * 0.24)),
-          fontWeight: '700',
-          fill: space.owned ? COLOR.felt950 : COLOR.muted400,
-        }),
-      });
-      label.anchor.set(0.5);
-      label.position.set(slot.cx, slot.cy);
-      boardLayer.addChild(label);
+        Math.max(8, Math.min(12, tile * 0.22)),
+        space.kind === 'go' ? COLOR.ink950 : COLOR.paper300,
+        '600',
+      );
+      tileLabel.anchor.set(0.5);
+      tileLabel.position.set(
+        slot.cx - slot.inwardX * tile * 0.08,
+        slot.cy - slot.inwardY * tile * 0.08,
+      );
+      tileLayer.addChild(tileLabel);
 
-      // An owned space was previously distinguishable only by the fill colour,
-      // which excludes colour-blind players and is invisible to a screen reader.
-      // The owner's initial gives ownership a second, non-colour channel that
-      // matches the initials already used on the player tokens.
+      // Ownership has a non-colour channel: a pin plus the owner's initial,
+      // matching the initials on the player tokens.
       if (space.owned) {
         const owner = players.find((p) => p.id === space.owner);
-        const badge = new Text({
-          text: (owner?.name ?? '?').slice(0, 1).toUpperCase(),
-          style: new TextStyle({
-            fontFamily: 'Space Grotesk Variable, system-ui, sans-serif',
-            fontSize: Math.max(8, tile * 0.2),
-            fontWeight: '800',
-            fill: COLOR.cream100,
-          }),
-        });
-        badge.anchor.set(0.5);
-        badge.position.set(
-          slot.horizontal ? slot.cx - w2 / 2 + tile * 0.16 : slot.cx,
-          slot.horizontal ? slot.cy : slot.cy - h2 / 2 + tile * 0.16,
+        const pinSize = Math.max(7, tile * 0.18);
+        const pinX =
+          slot.cx - slot.inwardX * (slot.horizontal ? w2 / 2 - pinSize : w2 / 2 - pinSize);
+        const pinY =
+          slot.cy - slot.inwardY * (slot.horizontal ? h2 / 2 - pinSize : h2 / 2 - pinSize);
+        const pin = new Graphics()
+          .circle(0, 0, pinSize / 2)
+          .fill(playerColor(space.owner))
+          .stroke({ width: 1, color: COLOR.paper100 });
+        pin.position.set(pinX, pinY);
+        tileLayer.addChild(pin);
+        const initial = label(
+          (owner?.name ?? '?').slice(0, 1).toUpperCase(),
+          pinSize * 0.7,
+          COLOR.ink950,
+          '800',
         );
-        boardLayer.addChild(badge);
+        initial.anchor.set(0.5);
+        initial.position.set(pinX, pinY);
+        tileLayer.addChild(initial);
       }
     });
+
+    // The table's centre is a readout, not decoration: round and whose turn.
+    const medallion = new Graphics()
+      .circle(w / 2, h / 2, Math.min(inner * 0.28, tile * 2.2))
+      .fill(COLOR.baize600)
+      .stroke({ width: 1, color: COLOR.brass600, alpha: 0.5 });
+    centerLayer.addChild(medallion);
+
+    const roundLabel = label(`ROUND ${turn.round}`, Math.max(9, tile * 0.2), COLOR.paper300, '600');
+    roundLabel.anchor.set(0.5);
+    roundLabel.position.set(w / 2, h / 2 - Math.max(12, tile * 0.3));
+    centerLayer.addChild(roundLabel);
+
+    const turnName = activePlayer?.name ?? 'The table';
+    const turnLabel = new Text({
+      text: turnName,
+      style: new TextStyle({
+        fontFamily: DISPLAY_FONT,
+        fontSize: Math.max(16, Math.min(34, tile * 0.75)),
+        fontWeight: '500',
+        fill: COLOR.paper100,
+      }),
+    });
+    turnLabel.anchor.set(0.5);
+    turnLabel.position.set(w / 2, h / 2 + Math.max(4, tile * 0.12));
+    centerLayer.addChild(turnLabel);
+
+    if (turn.phase !== 'turn_over' && activePlayer) {
+      const phaseLabel = label(
+        turn.phase === 'await_buy_decision' ? 'BUY OR PASS' : 'TO ROLL',
+        Math.max(8, tile * 0.17),
+        COLOR.brass400,
+        '600',
+      );
+      phaseLabel.anchor.set(0.5);
+      phaseLabel.position.set(w / 2, h / 2 + Math.max(22, tile * 0.5));
+      centerLayer.addChild(phaseLabel);
+    }
 
     players.forEach((player, idx) => {
       const slot = slots[player.position];
       if (!slot) return;
       const node = new Container();
-      const disc = new Graphics()
-        .circle(0, 0, slot.tile * 0.17)
-        .fill(PLAYER_COLORS[idx % PLAYER_COLORS.length])
-        .stroke({ width: 2, color: COLOR.cream100 });
-      // The turn indicator must not depend on the pulse below. Under
-      // `prefers-reduced-motion: reduce` the ticker is never registered at all, so
-      // an animated-only marker left the board with no indication of whose turn it
-      // is — the game became unplayable, not just calmer. This ring is part of
-      // layout(), so it is present in both modes.
-      if (player.seat === activeSeat && player.status === 'active') {
+      const r = Math.max(6, slot.tile * 0.17);
+      const isTurn =
+        player.seat === activeSeat && player.status === 'active' && turn.phase !== 'turn_over';
+
+      // The turn ring is part of layout(), so it survives reduced motion.
+      if (isTurn) {
         node.addChild(
-          new Graphics()
-            .circle(0, 0, slot.tile * 0.17 + 4)
-            .stroke({ width: 2.5, color: COLOR.gold500 }),
+          new Graphics().circle(0, 0, r + 4).stroke({ width: 2.5, color: COLOR.brass400 }),
         );
       }
-      const initial = new Text({
-        text: player.name.slice(0, 1).toUpperCase(),
-        style: new TextStyle({
-          fontFamily: 'Space Grotesk Variable, system-ui, sans-serif',
-          fontSize: Math.max(9, slot.tile * 0.2),
-          fontWeight: '800',
-          fill: COLOR.felt950,
-        }),
-      });
+      node.addChild(
+        new Graphics()
+          .circle(0, 0, r)
+          .fill(playerColor(player.id))
+          .stroke({ width: 2, color: COLOR.paper100 }),
+      );
+      const initial = label(
+        player.name.slice(0, 1).toUpperCase(),
+        Math.max(9, r * 0.95),
+        COLOR.ink950,
+        '800',
+      );
       initial.anchor.set(0.5);
-      node.addChild(disc, initial);
+      node.addChild(initial);
+
+      const spread = Math.max(8, slot.tile * 0.18);
       const k = (idx % 4) - 1.5;
-      const off = slot.tile * 0.16;
       node.position.set(
-        slot.horizontal ? slot.cx + k * off : slot.cx,
-        slot.horizontal ? slot.cy : slot.cy + k * off,
+        slot.horizontal ? slot.cx + k * spread : slot.cx,
+        slot.horizontal ? slot.cy : slot.cy + k * spread,
       );
       if (player.status !== 'active') node.alpha = 0.35;
       tokenLayer.addChild(node);

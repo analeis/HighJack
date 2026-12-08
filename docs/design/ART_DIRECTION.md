@@ -1,6 +1,6 @@
 # Art Direction
 
-> Status: v0.2.27 — the direction below is implemented at token and logo
+> Status: v0.3.0 — the direction below is implemented at token and logo
 > level; illustration-scale artwork is future work.
 
 ## Identity thesis
@@ -25,31 +25,39 @@ carrying an upward-arrow cutout. Nothing else needs to be said.
 
 ## Color language
 
-- **Near-neutral surfaces** (`--hj-color-felt-*`): the ground. The token names
-  are historical; green is now reserved for the board itself.
-- **Warm ivory ink** (`--hj-color-cream-*`, `--hj-color-muted-*`): text and
-  secondary text. Every step clears AA on the darkest surface.
-- **One gold** (`--hj-color-gold-*`): the only accent — the primary action, the
-  active navigation item and key numbers. If everything is gold, nothing is.
-- **Crimson and teal**: semantic signals (risk and success), never decoration.
-- **Violet**: rare, for the occasional special state.
+One material family, two grounds. The website is printed stock; the game is
+the table; the diagnostics console is an instrument panel.
+
+- **Ink** (`--hj-color-ink-*`): the warm near-black lacquer of the game and
+  admin surfaces. Not a neutral grey.
+- **Paper** (`--hj-color-paper-*`): the website ground, and the text on ink.
+- **Stone** (`--hj-color-stone-*`): secondary text on either ground.
+- **One brass** (`--hj-color-brass-*`): the only accent. The primary action,
+  the active item and key numbers. It never fills a large surface; if
+  everything is brass, nothing is.
+- **Oxblood** (`--hj-color-oxblood-*`): risk, loss, refusal.
+- **Baize** (`--hj-color-baize-*`): the table itself, and success.
+- **Violet** (`--hj-color-violet-*`): rare, for player identity only.
+
+Semantic colours never decorate. Every text pairing clears WCAG AA on its
+ground; brass on paper uses the darker steps.
 
 ## Typography
 
-- **Bricolage Grotesque** (display): headings at weight 600 with tight
-  tracking — confident, not chunky.
-- **Space Grotesk** (body/UI): a quiet grotesque that stays readable at small
-  sizes; section labels are normal-case.
-- **Space Mono** (numerals): tabular money counters and code-like text only.
+- **Fraunces** (display): a high-contrast serif at weight 500–600 with tight
+  leading. The club prospectus, not a startup landing page.
+- **Instrument Sans** (body/UI): a quiet grotesque that stays readable at
+  small sizes; labels are sentence case, not shouted.
+- **IBM Plex Mono** (numerals): tabular money counters and machine text only.
 
 ## Shape & material
 
-- Quiet corners and barely-there shadows. Sections are separated by whitespace
-  and a thin rule, not by walls of rounded cards; cards remain only where the
-  content is genuinely card-shaped.
-- Elevation is a subtle lift, never a heavy drop shadow.
-- Backgrounds get atmosphere via pure-CSS radial glows (`hj-felt-bg`),
-  not texture images.
+- Drawn corners (2–8px), not soft blobs. Sections are separated by whitespace
+  and a hairline, not by walls of cards; a card appears only when the content
+  is genuinely card-shaped.
+- Elevation belongs to overlays. Everything else layers tonally.
+- Atmosphere is a single pure-CSS radial wash (`hj-paper-bg` on the website,
+  `hj-ink-bg` in the game), never a texture image.
 
 ## Icon language
 

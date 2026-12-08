@@ -70,7 +70,7 @@ export function ConfigPlayground() {
   return (
     <div class="grid gap-4 lg:grid-cols-[1fr_1.2fr]">
       <div class="flex flex-col gap-3 rounded-lg border border-line-subtle bg-surface-raised p-4 shadow-card sm:p-5">
-        <h3 class="m-0 font-display text-md font-bold text-cream-100">Rule modules</h3>
+        <h3 class="m-0 font-display text-md font-bold text-paper-100">Rule modules</h3>
         <For
           each={[
             {
@@ -105,8 +105,8 @@ export function ConfigPlayground() {
           ]}
         >
           {(item) => (
-            <div class="flex items-center justify-between gap-3 rounded-md px-1 py-1.5 hover:bg-felt-800">
-              <span class="text-sm text-cream-300">{item.label}</span>
+            <div class="flex items-center justify-between gap-3 rounded-md px-1 py-1.5 hover:bg-ink-800">
+              <span class="text-sm text-paper-300">{item.label}</span>
               <Switch
                 checked={item.value()}
                 onChange={(v) => setFlag(item.key.split('.'), v)}
@@ -119,16 +119,16 @@ export function ConfigPlayground() {
 
       <div class="flex min-w-0 flex-col gap-3">
         <div class="flex flex-wrap items-center gap-2">
-          <Show when={result().ok} fallback={<Badge tone="crimson">✗ Invalid ruleset</Badge>}>
-            <Badge tone="teal">✓ Valid ruleset</Badge>
+          <Show when={result().ok} fallback={<Badge tone="oxblood">✗ Invalid ruleset</Badge>}>
+            <Badge tone="baize">✓ Valid ruleset</Badge>
           </Show>
-          <span class="text-xs text-muted-500">
+          <span class="text-xs text-stone-500">
             validated in your browser against the real protocol schema
           </span>
         </div>
         <Show when={!result().ok}>
           <ul
-            class="m-0 list-none rounded-md border border-crimson-600/50 bg-crimson-600/10 p-3 pl-6 text-sm text-crimson-400"
+            class="m-0 list-none rounded-md border border-oxblood-600/50 bg-oxblood-600/10 p-3 pl-6 text-sm text-oxblood-400"
             role="alert"
           >
             <For each={issues()}>
@@ -141,13 +141,13 @@ export function ConfigPlayground() {
           </ul>
         </Show>
         <pre
-          class="max-h-80 overflow-auto rounded-lg border border-line-subtle bg-felt-950 p-4 text-xs leading-relaxed text-muted-400 shadow-card"
+          class="max-h-80 overflow-auto rounded-lg border border-line-subtle bg-ink-950 p-4 text-xs leading-relaxed text-stone-400 shadow-card"
           aria-label="GameConfig JSON preview"
           tabindex={0}
         >
           <code>{pretty()}</code>
         </pre>
-        <p class="m-0 text-xs text-muted-500">
+        <p class="m-0 text-xs text-stone-500">
           Note: the toggled subsystems are part of the configuration model; gameplay for each
           arrives with its own milestone. The engine already validates and hashes this document
           exactly as shown.

@@ -1,6 +1,6 @@
 # Backend Architecture
 
-> Status: v0.2.27 Board Loop. The HTTP surface, realtime transport,
+> Status: v0.3.0 Board Loop. The HTTP surface, realtime transport,
 > configuration, logging, persistence, and the authoritative match runtime
 > exist and are tested. Private multiplayer matches are playable end to end.
 > Account authentication is still not implemented.
@@ -173,10 +173,17 @@ browser on an unlisted origin can call neither the lobby nor the socket.
 
 Structured JSON logs on stdout with stable fields: `time`, `level`,
 `msg`, `service`, `version`, plus `requestId` on request-scoped lines.
+Stdout remains the durable stream.
 
-Path for the future: metrics/tracing should hook into the middleware chain
-and the engine's event stream; no Prometheus/OpenTelemetry stack is
-deployed at this stage by design. The API's CORS behavior is an explicit
+The process also keeps a bounded, in-memory diagnostics view for debugging
+a live table: an instance-scoped metrics registry (`server/internal/metrics`)
+and a ring of the most recent log records (`server/internal/diag`). They are
+rendered by an embedded HTML console at `/_diag/`, available only when
+`HIGHJACK_DIAGNOSTICS_TOKEN` is set and guarded by HTTP Basic auth. The
+console has Overview, Matches and Logs tabs plus JSON endpoints; nothing is
+persisted and no external observability stack is deployed by design. More
+telemetry (lobby/socket/match detail) attaches at the same boundaries as the
+existing request instrumentation. The API's CORS behavior is an explicit
 allow-list (see **CORS and origins**), not an open policy.
 
 ## Authentication boundary

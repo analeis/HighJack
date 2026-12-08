@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"log/slog"
 	"reflect"
+	"sort"
 	"sync"
 	"time"
 
@@ -139,6 +140,60 @@ func (r *Registry) Get(id game.GameID) *Match {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	return r.matches[id]
+}
+
+// Len reports how many matches are live.
+func (r *Registry) Len() int {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return len(r.matches)
+}
+
+// MatchSummary is the diagnostics view of a live match: enough to see what is
+// running, without join tokens or any other credential.
+type MatchSummary struct {
+	ID            string `json:"id"`
+	Phase         string `json:"phase"`
+	Tick          uint64 `json:"tick"`
+	Round         int    `json:"round"`
+	Players       int    `json:"players"`
+	ActivePlayers int    `json:"activePlayers"`
+	TurnSeat      int    `json:"turnSeat"`
+	TurnPhase     string `json:"turnPhase"`
+}
+
+// Summaries snapshots every live match, sorted by id. Intended for the
+// diagnostics console; it takes each match lock briefly and copies.
+func (r *Registry) Summaries() []MatchSummary {
+	r.mu.RLock()
+	matches := make([]*Match, 0, len(r.matches))
+	for _, m := range r.matches {
+		matches = append(matches, m)
+	}
+	r.mu.RUnlock()
+
+	out := make([]MatchSummary, 0, len(matches))
+	for _, m := range matches {
+		snap := m.Snapshot()
+		active := 0
+		for _, p := range snap.Players {
+			if p.Status == "active" {
+				active++
+			}
+		}
+		out = append(out, MatchSummary{
+			ID:            snap.MatchID,
+			Phase:         snap.Phase,
+			Tick:          snap.Tick,
+			Round:         snap.Turn.Round,
+			Players:       len(snap.Players),
+			ActivePlayers: active,
+			TurnSeat:      snap.Turn.CurrentSeat,
+			TurnPhase:     snap.Turn.Phase,
+		})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	return out
 }
 
 // EvictIdle removes matches that nobody is playing and that have not changed

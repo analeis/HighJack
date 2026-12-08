@@ -383,12 +383,29 @@ func (m *Match) ApplyAction(ctx context.Context, sessionID string, seq int64, ac
 		return ActionResult{DomainCode: DomainError(err), Err: err}, nil
 	}
 
+	// A host rules change has to become the config every later action and
+	// snapshot uses. It is applied only after the engine accepted the action,
+	// and rolled back below if the durable commit fails: state and config must
+	// never disagree.
+	prevCfg := m.cfg
+	if c, ok := action.(game.ConfigureMatchAction); ok {
+		cfg := c.Config
+		if err := m.engine.Reconfigure(&cfg); err != nil {
+			return ActionResult{DomainCode: protocol.CodeInternalError, Err: err}, err
+		}
+		m.cfg = &cfg
+	}
+
 	// Durability first: state and events become durable together, and only then
 	// is anything published. A failure restores the last durable state so a lost
 	// write is never broadcast, and leaves the sequence watermark untouched so
 	// the client may retry the same sequence.
 	if m.store != nil {
 		if perr := m.store.CommitTransition(ctx, m.id, next, events); perr != nil {
+			if m.cfg != prevCfg {
+				m.cfg = prevCfg
+				_ = m.engine.Reconfigure(prevCfg)
+			}
 			return ActionResult{DomainCode: protocol.CodeInternalError, Err: perr}, m.reconcileCommit(prev, perr)
 		}
 	}

@@ -1,38 +1,40 @@
 ---
 import Logo from './Logo.astro';
+import { GAME_URL } from '../lib/site-config';
 
 const year = new Date().getFullYear();
+const playHref = GAME_URL ?? '/game';
 ---
 
-<footer class="border-t border-line-subtle">
+<footer class="border-t border-line-ink-subtle">
   <div
-    class="mx-auto flex w-full max-w-6xl flex-col gap-6 px-5 py-10 sm:px-8 md:flex-row md:items-center md:justify-between"
+    class="mx-auto flex w-full max-w-6xl flex-col gap-8 px-5 py-10 sm:px-8 md:flex-row md:items-end md:justify-between"
   >
     <div class="flex items-center gap-3">
-      <Logo class="h-7 w-7" />
+      <span class="flex h-8 w-8 items-center justify-center rounded-md bg-ink-950">
+        <Logo class="h-5 w-5" />
+      </span>
       <div>
-        <p class="m-0 font-display text-sm font-semibold text-cream-100">HighJack</p>
-        <p class="m-0 text-xs text-muted-500">A playable board loop, built in the open.</p>
+        <p class="m-0 font-display text-base font-medium text-ink-900">HighJack</p>
+        <p class="m-0 text-xs text-stone-500">A private table for 2–8. Built in the open.</p>
       </div>
     </div>
 
     <nav aria-label="Footer">
       <ul class="flex flex-wrap gap-x-6 gap-y-2 text-xs">
-        <li><a class="text-muted-400 no-underline hover:text-cream-100" href="/features">Features</a></li>
-        <li><a class="text-muted-400 no-underline hover:text-cream-100" href="/rules">Rules</a></li>
-        <li><a class="text-muted-400 no-underline hover:text-cream-100" href="/changelog">Changelog</a></li>
-        <li><a class="text-muted-400 no-underline hover:text-cream-100" href="/about">About</a></li>
+        <li><a class="text-stone-600 no-underline hover:text-ink-900" href={playHref}>Play</a></li>
+        <li><a class="text-stone-600 no-underline hover:text-ink-900" href="/features">Features</a></li>
+        <li><a class="text-stone-600 no-underline hover:text-ink-900" href="/rules">Rules</a></li>
+        <li><a class="text-stone-600 no-underline hover:text-ink-900" href="/changelog">Changelog</a></li>
+        <li><a class="text-stone-600 no-underline hover:text-ink-900" href="/about">About</a></li>
         <li>
-          <a
-            class="text-muted-400 no-underline hover:text-cream-100"
-            href="https://github.com/analeis/highjack"
-          >
+          <a class="text-stone-600 no-underline hover:text-ink-900" href="https://github.com/analeis/highjack">
             Source
           </a>
         </li>
       </ul>
     </nav>
 
-    <p class="m-0 text-xs text-muted-500">© {year} HighJack contributors · MIT</p>
+    <p class="m-0 text-xs text-stone-500">© {year} HighJack contributors · MIT</p>
   </div>
 </footer>

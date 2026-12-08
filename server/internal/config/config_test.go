@@ -177,6 +177,26 @@ func TestLoadPrefersAnExplicitAddressOverThePlatformPort(t *testing.T) {
 	}
 }
 
+func TestLoadReadsTheDiagnosticsToken(t *testing.T) {
+	t.Setenv("HIGHJACK_DIAGNOSTICS_TOKEN", "  s3cret  ")
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	if cfg.DiagnosticsToken != "s3cret" {
+		t.Fatalf("DiagnosticsToken = %q, want the trimmed value", cfg.DiagnosticsToken)
+	}
+
+	t.Setenv("HIGHJACK_DIAGNOSTICS_TOKEN", "")
+	cfg, err = Load()
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	if cfg.DiagnosticsToken != "" {
+		t.Fatalf("DiagnosticsToken = %q, want empty (console disabled)", cfg.DiagnosticsToken)
+	}
+}
+
 func TestLoadRejectsAnUnknownEnvironment(t *testing.T) {
 	t.Setenv("HIGHJACK_ENV", "staging")
 	if _, err := Load(); err == nil {

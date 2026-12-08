@@ -6,12 +6,15 @@
  * engine tick at which it was produced; events do not carry wall-clock
  * time so that event logs remain deterministic and replayable.
  */
+import type { GameConfig } from './config.ts';
 import type { Money, PlayerId, Seat } from './ids.ts';
 
 export const EVENT_TYPES = [
   'player_joined',
   'player_left',
   'player_ready_changed',
+  'player_profile_changed',
+  'match_configured',
   'game_started',
   'player_eliminated',
   'game_ended',
@@ -34,6 +37,8 @@ export interface PlayerJoinedEvent extends EventBase {
   readonly type: 'player_joined';
   readonly playerId: PlayerId;
   readonly name: string;
+  readonly icon: string;
+  readonly color: string;
   readonly seat: Seat;
   readonly startingMoney: Money;
 }
@@ -49,6 +54,23 @@ export interface PlayerReadyChangedEvent extends EventBase {
   readonly type: 'player_ready_changed';
   readonly playerId: PlayerId;
   readonly ready: boolean;
+}
+
+export interface PlayerProfileChangedEvent extends EventBase {
+  readonly type: 'player_profile_changed';
+  readonly playerId: PlayerId;
+  readonly name: string;
+  readonly icon: string;
+  readonly color: string;
+}
+
+export interface MatchConfiguredEvent extends EventBase {
+  readonly type: 'match_configured';
+  /** The host who changed the rules. */
+  readonly playerId: PlayerId;
+  /** The whole new ruleset: a hash alone could not be replayed. */
+  readonly config: GameConfig;
+  readonly configHash: string;
 }
 
 export interface GameStartedEvent extends EventBase {
@@ -145,6 +167,8 @@ export type GameEvent =
   | PlayerJoinedEvent
   | PlayerLeftEvent
   | PlayerReadyChangedEvent
+  | PlayerProfileChangedEvent
+  | MatchConfiguredEvent
   | GameStartedEvent
   | PlayerEliminatedEvent
   | GameEndedEvent
@@ -171,6 +195,8 @@ export function isPlayerJoinedEvent(value: unknown): value is PlayerJoinedEvent 
   return (
     hasString(value, 'playerId') &&
     hasString(value, 'name') &&
+    hasString(value, 'icon') &&
+    hasString(value, 'color') &&
     typeof value['seat'] === 'number' &&
     Number.isSafeInteger(value['seat']) &&
     typeof value['startingMoney'] === 'number'
@@ -188,6 +214,23 @@ export function isPlayerLeftEvent(value: unknown): value is PlayerLeftEvent {
 export function isPlayerReadyChangedEvent(value: unknown): value is PlayerReadyChangedEvent {
   if (!isRecord(value) || value['type'] !== 'player_ready_changed') return false;
   return hasString(value, 'playerId') && typeof value['ready'] === 'boolean';
+}
+
+export function isPlayerProfileChangedEvent(value: unknown): value is PlayerProfileChangedEvent {
+  if (!isRecord(value) || value['type'] !== 'player_profile_changed') return false;
+  return (
+    hasString(value, 'playerId') &&
+    hasString(value, 'name') &&
+    hasString(value, 'icon') &&
+    hasString(value, 'color')
+  );
+}
+
+export function isMatchConfiguredEvent(value: unknown): value is MatchConfiguredEvent {
+  if (!isRecord(value) || value['type'] !== 'match_configured') return false;
+  return (
+    hasString(value, 'playerId') && hasString(value, 'configHash') && isRecord(value['config'])
+  );
 }
 
 export function isGameStartedEvent(value: unknown): value is GameStartedEvent {
@@ -281,6 +324,10 @@ export function isGameEvent(value: unknown): value is GameEvent {
       return isPlayerLeftEvent(value);
     case 'player_ready_changed':
       return isPlayerReadyChangedEvent(value);
+    case 'player_profile_changed':
+      return isPlayerProfileChangedEvent(value);
+    case 'match_configured':
+      return isMatchConfiguredEvent(value);
     case 'game_started':
       return isGameStartedEvent(value);
     case 'player_eliminated':

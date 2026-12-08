@@ -17,8 +17,10 @@ import (
 
 	"github.com/analeis/highjack/server/internal/api"
 	"github.com/analeis/highjack/server/internal/config"
+	"github.com/analeis/highjack/server/internal/diag"
 	"github.com/analeis/highjack/server/internal/logging"
 	"github.com/analeis/highjack/server/internal/match"
+	"github.com/analeis/highjack/server/internal/metrics"
 	"github.com/analeis/highjack/server/internal/persistence"
 	"github.com/analeis/highjack/server/internal/realtime"
 	"github.com/analeis/highjack/server/internal/version"
@@ -32,16 +34,22 @@ func main() {
 }
 
 func run() error {
+	started := time.Now()
 	cfg, err := config.Load()
 	if err != nil {
 		return fmt.Errorf("load config: %w", err)
 	}
 
-	log := logging.New(logging.Options{
+	// The ring tees records into memory for the diagnostics console while
+	// stdout remains the durable stream.
+	logRing := diag.NewLogRing(500)
+	logOpts := logging.Options{
 		Service: "highjack-server",
 		Version: version.Version,
 		Level:   logging.ParseLevel(cfg.LogLevel),
-	})
+	}
+	log := logging.NewFrom(logRing.Handler(logging.Handler(logOpts)), logOpts)
+	metricsReg := metrics.New()
 	slog.SetDefault(log)
 
 	log.Info("starting highjack server",
@@ -118,10 +126,28 @@ func run() error {
 	stopJanitor := startJanitor(registry, cfg.MatchIdleTTL, log)
 	defer stopJanitor()
 
-	server := api.New(cfg, log, readiness)
+	server := api.New(cfg, log, readiness, metricsReg)
 	server.MountMatches(registry)
 	realtimeHandler := realtime.NewHandler(log, cfg.HeartbeatMs, registry, cfg.AllowedOrigins, cfg.DevMode())
 	server.MountRealtime(realtimeHandler)
+
+	if cfg.DiagnosticsToken != "" {
+		console, err := diag.NewUI(diag.Deps{
+			Metrics:      metricsReg,
+			Logs:         logRing,
+			Matches:      registry,
+			DatabasePath: cfg.DatabasePath,
+			Version:      version.Version,
+			Commit:       version.Commit,
+			Token:        cfg.DiagnosticsToken,
+			Started:      started,
+		})
+		if err != nil {
+			return fmt.Errorf("diagnostics: %w", err)
+		}
+		server.MountDiagnostics(console)
+		log.Info("diagnostics console mounted", "path", "/_diag/")
+	}
 
 	// Signal-driven lifecycle: serve until SIGINT/SIGTERM, then drain.
 	serverErr := make(chan error, 1)

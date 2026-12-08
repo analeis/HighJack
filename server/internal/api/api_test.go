@@ -27,7 +27,7 @@ func testServer(t *testing.T, readiness func(context.Context) error) *Server {
 		ShutdownTimeout:   2 * time.Second,
 	}
 	log := logging.New(logging.Options{Service: "highjack-test", Level: logging.LevelError})
-	return New(cfg, log, readiness)
+	return New(cfg, log, readiness, nil)
 }
 
 func TestHealthEndpoint(t *testing.T) {
@@ -195,7 +195,7 @@ func TestCORSEchoesOnlyAllowedOrigins(t *testing.T) {
 		ShutdownTimeout:   time.Second,
 		AllowedOrigins:    []string{"http://127.0.0.1:5173"},
 	}
-	srv := New(cfg, slog.New(slog.DiscardHandler), nil)
+	srv := New(cfg, slog.New(slog.DiscardHandler), nil, nil)
 	h := srv.Handler()
 
 	req := httptest.NewRequest(http.MethodGet, "/health", nil)
@@ -251,7 +251,7 @@ func TestCORSRelaxesInDevelopmentOnly(t *testing.T) {
 	}
 
 	origin := func(env config.Env) string {
-		srv := New(base(env), slog.New(slog.DiscardHandler), nil)
+		srv := New(base(env), slog.New(slog.DiscardHandler), nil, nil)
 		req := httptest.NewRequest(http.MethodGet, "/health", nil)
 		req.Header.Set("Origin", "http://localhost:9999")
 		rec := httptest.NewRecorder()
