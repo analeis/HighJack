@@ -55,6 +55,14 @@ func recordScriptedMatch(t *testing.T, root Seed, cfg *GameConfig) ([]durableEve
 		t.Helper()
 		var events []Event
 		state, events = mustApply(t, e, state, actor, action)
+		// The match runtime installs the new rules after the transition commits;
+		// the recording has to do the same or its later events are stamped with
+		// the old config hash and the replay cannot agree with them.
+		if c, ok := action.(ConfigureMatchAction); ok {
+			if err := e.Reconfigure(&c.Config); err != nil {
+				t.Fatal(err)
+			}
+		}
 		for i, ev := range events {
 			payload, err := MarshalEvent(ev)
 			if err != nil {
@@ -76,6 +84,13 @@ func recordScriptedMatch(t *testing.T, root Seed, cfg *GameConfig) ([]durableEve
 	if len(ids) != 2 {
 		t.Fatalf("expected two joined ids, got %d", len(ids))
 	}
+	// A host rules change and an identity change before the start: both are
+	// durable primary events, and the replay has to rebuild them from the log.
+	configured := *cfg
+	configured.StartingMoney = 900
+	apply(ids[0], ConfigureMatchAction{Config: configured})
+	apply(ids[0], PlayerProfileAction{Name: "Ace", Icon: "crown", Color: "oxblood"})
+
 	apply(ids[0], PlayerReadyAction{Ready: true})
 	apply(ids[1], PlayerReadyAction{Ready: true})
 	apply(ids[0], GameStartAction{}) // first joiner is host
@@ -132,6 +147,18 @@ func actionFromDurable(ev durableEvent, state *GameState) (PlayerID, Action, err
 			return "", nil, err
 		}
 		return x.PlayerID, PlayerReadyAction{Ready: x.Ready}, nil
+	case EventPlayerProfileChanged:
+		var x PlayerProfileChangedEvent
+		if err := json.Unmarshal(ev.payload, &x); err != nil {
+			return "", nil, err
+		}
+		return x.PlayerID, PlayerProfileAction{Name: x.Name, Icon: x.Icon, Color: x.Color}, nil
+	case EventMatchConfigured:
+		var x MatchConfiguredEvent
+		if err := json.Unmarshal(ev.payload, &x); err != nil {
+			return "", nil, err
+		}
+		return x.PlayerID, ConfigureMatchAction{Config: x.Config}, nil
 	case EventGameStarted:
 		host := state.Host()
 		if host == nil {
@@ -195,6 +222,13 @@ func verifyReplay(rows []durableEvent, root Seed, cfg *GameConfig, expectedFinal
 		next, events, err := e.Apply(state, actor, action)
 		if err != nil {
 			return fmt.Errorf("replay: apply %s at tick %d: %w", group[0].kind, tick, err)
+		}
+		// The match runtime swaps the engine config after a rules change; the
+		// replay has to do the same or every later action runs under old rules.
+		if c, ok := action.(ConfigureMatchAction); ok {
+			if err := e.Reconfigure(&c.Config); err != nil {
+				return fmt.Errorf("replay: reconfigure at tick %d: %w", tick, err)
+			}
 		}
 		if len(events) != len(group) {
 			return fmt.Errorf("replay: tick %d produced %d events, recorded %d", tick, len(events), len(group))

@@ -111,7 +111,14 @@ export const validationGates: Gate[] = [
     name: 'audit:govuln',
     cmd: ['go', 'run', 'golang.org/x/vuln/cmd/govulncheck@v1.9.0', './server/...'],
   },
-  { name: 'build:web', cmd: ['bun', 'run', 'build'], cwd: 'apps/web' },
+  {
+    name: 'build:web',
+    // The certification build points the /game launch at the local game
+    // preview, which Playwright also boots, so browser verification can prove
+    // the configured path end to end. A deployment build passes the real URL.
+    cmd: ['bash', '-c', 'PUBLIC_GAME_URL=http://127.0.0.1:5173 bun run build'],
+    cwd: 'apps/web',
+  },
   { name: 'build:game', cmd: ['bun', 'run', 'build'], cwd: 'apps/game' },
   {
     name: 'build:server',

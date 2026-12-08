@@ -1,6 +1,6 @@
 # HighJack Architecture Overview
 
-> Status: v0.3.0. This document describes what exists today.
+> Status: v0.3.1. This document describes what exists today.
 > Future architecture is labeled explicitly as such.
 
 ## The core idea

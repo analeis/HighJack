@@ -109,10 +109,8 @@ test.describe('game client', () => {
     const matchId = await enterTable(page, 'Ace');
 
     expect(matchId).toMatch(/^m_/);
-    await expect(
-      page.locator('section[aria-labelledby="members-title"]').getByText(/1 seated/),
-    ).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Members' })).toBeVisible();
+    await expect(page.getByText(/1 seated/)).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Members' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Invite' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Server' })).toBeVisible();
     await expect(page.getByText(new RegExp(`match=${matchId}`))).toBeVisible();
@@ -147,20 +145,21 @@ test.describe('game client', () => {
     const errorsB: string[] = [];
     pageB.on('pageerror', (e: Error) => errorsB.push(String(e)));
     await joinTable(pageB, 'Bit', matchId);
-    await expect(
-      page.locator('section[aria-labelledby="members-title"]').getByText(/2 seated/),
-    ).toBeVisible();
+    await expect(page.getByText(/2 seated/)).toBeVisible();
 
     // --- lobby: identity and rules are live between members ----------------
-    await page.getByLabel('Display name', { exact: true }).last().fill('Ace II');
+    await page.getByRole('tab', { name: 'You' }).click();
+    await page.getByLabel('Display name', { exact: true }).fill('Ace II');
     await page.getByRole('button', { name: 'crown mark' }).click();
     await page.getByRole('button', { name: 'Save seat' }).click();
     await expect(pageB.getByText('Ace II')).toBeVisible({ timeout: 10_000 });
 
     // Host changes the rules: the guest sees them and every ready clears.
+    await page.getByRole('tab', { name: 'Rules' }).click();
     await page.getByText('Edit the rules').click();
     await page.getByLabel('Starting chips').selectOption('2000');
     await page.getByRole('button', { name: 'Apply rules' }).click();
+    await pageB.getByRole('tab', { name: 'Rules' }).click();
     await expect(pageB.getByText('2,000')).toBeVisible({ timeout: 10_000 });
 
     await ready(page);

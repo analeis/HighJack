@@ -20,7 +20,7 @@ interface BuildInfo {
  * and a player reporting a problem needs the address and build in front of
  * them, not in a console.
  */
-export function ServerStatus(props: { state: GameView }): JSX.Element {
+export function ServerStatus(props: { state?: GameView | null }): JSX.Element {
   const [build, setBuild] = createSignal<BuildInfo | null>(null);
   const [latency, setLatency] = createSignal<number | null>(null);
   const [reachable, setReachable] = createSignal<boolean | null>(null);
@@ -64,17 +64,7 @@ export function ServerStatus(props: { state: GameView }): JSX.Element {
   };
 
   return (
-    <section aria-labelledby="server-status-title" class="flex flex-col gap-5">
-      <div class="flex items-baseline justify-between gap-3">
-        <h2
-          id="server-status-title"
-          class="m-0 text-[0.6875rem] font-semibold uppercase tracking-[0.16em] text-stone-500"
-        >
-          Server
-        </h2>
-        <span class="text-xs text-stone-400">{statusLabel(gameStore.status())}</span>
-      </div>
-
+    <section aria-label="Server status" class="flex flex-col gap-5">
       <div class="flex items-center gap-3 border-y border-line-subtle py-4">
         <span
           class={`h-2 w-2 rounded-full ${
@@ -93,6 +83,7 @@ export function ServerStatus(props: { state: GameView }): JSX.Element {
               ? 'Reconnecting to the table.'
               : 'The table is not connected.'}
         </span>
+        <span class="ml-auto text-xs text-stone-500">{statusLabel(gameStore.status())}</span>
       </div>
 
       <dl class="m-0 space-y-2.5 text-sm">
@@ -117,13 +108,18 @@ export function ServerStatus(props: { state: GameView }): JSX.Element {
           </Show>
         </Row>
         <Row label="Last update">{age()}</Row>
-        <Row label="Match">
-          <span class="font-mono text-xs text-stone-400">{props.state.matchId}</span>
-        </Row>
-        <Row label="State">
-          tick {props.state.tick} · round {props.state.turn.round} · {props.state.players.length}{' '}
-          players
-        </Row>
+        <Show when={props.state}>
+          {(state) => (
+            <>
+              <Row label="Match">
+                <span class="font-mono text-xs text-stone-400">{state().matchId}</span>
+              </Row>
+              <Row label="State">
+                tick {state().tick} · round {state().turn.round} · {state().players.length} players
+              </Row>
+            </>
+          )}
+        </Show>
       </dl>
 
       <p class="m-0 text-xs leading-relaxed text-stone-500">

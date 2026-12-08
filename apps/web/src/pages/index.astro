@@ -37,15 +37,16 @@ const steps = [
   title="HighJack — a multiplayer board game"
   description="Play a private board game with 2–8 friends in your browser. No account needed. One authoritative server decides every outcome."
 >
-  <section class="grid gap-12 pb-16 pt-10 md:grid-cols-[1.05fr_0.95fr] md:items-center md:pb-28 md:pt-20">
+  <section aria-labelledby="hero-title" class="grid gap-12 pb-16 pt-10 md:grid-cols-[1.05fr_0.95fr] md:items-center md:pb-28 md:pt-20">
     <div>
       <p class="m-0 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.18em] text-stone-500">
         <span class="h-px w-8 bg-brass-600" aria-hidden="true"></span>
         A private table for 2–8
       </p>
-      <h1 class="mt-6 mb-0 font-display text-3xl leading-[0.98] text-ink-900 sm:text-4xl lg:text-5xl">
-        Roll the dice. Buy property.
-        <em class="not-italic text-brass-700">Collect rent.</em>
+      <h1 id="hero-title" class="mt-6 mb-0 font-display text-3xl leading-[0.98] text-ink-900 sm:text-4xl lg:text-5xl">
+        <span class="block">Roll the dice.</span>
+        <span class="block">Buy property.</span>
+        <span class="block text-brass-700">Collect rent.</span>
       </h1>
       <p class="mt-7 mb-0 max-w-xl text-lg leading-relaxed text-stone-600">
         HighJack is a board game you play in the browser with people you know. No account, no

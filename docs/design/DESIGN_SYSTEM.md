@@ -1,6 +1,6 @@
 # Design System Reference
 
-> Status: v0.3.0 — implemented in `packages/ui` and consumed by both apps.
+> Status: v0.3.1 — implemented in `packages/ui` and consumed by both apps.
 
 ## Architecture
 

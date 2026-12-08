@@ -7,8 +7,12 @@
 // mark without the design stylesheet (the favicons use literals outright).
 interface Props {
   class?: string;
+  /** Unique per document: the SVG gradient ids are derived from it. */
+  id?: string;
 }
-const { class: className } = Astro.props;
+const { class: className, id = 'logo' } = Astro.props;
+const cardGrad = `${id}-card-grad`;
+const chipGrad = `${id}-chip-grad`;
 ---
 
 <svg
@@ -20,12 +24,12 @@ const { class: className } = Astro.props;
   aria-label="HighJack mark: a card lifting off a chip"
 >
   <defs>
-    <linearGradient id="hj-card-grad" x1="24" y1="6" x2="44" y2="34" gradientUnits="userSpaceOnUse">
+    <linearGradient id={cardGrad} x1="24" y1="6" x2="44" y2="34" gradientUnits="userSpaceOnUse">
       <stop stop-color="var(--hj-color-paper-100, #f2efe8)"></stop>
       <stop offset="1" stop-color="var(--hj-color-paper-300, #d8d3c8)"></stop>
     </linearGradient>
     <linearGradient
-      id="hj-chip-grad"
+      id={chipGrad}
       x1="18"
       y1="42"
       x2="46"
@@ -38,7 +42,7 @@ const { class: className } = Astro.props;
   </defs>
 
   <!-- chip -->
-  <circle cx="26" cy="47" r="13" fill="url(#hj-chip-grad)"></circle>
+  <circle cx="26" cy="47" r="13" fill={`url(#${chipGrad})`}></circle>
   <circle cx="26" cy="47" r="8.5" fill="var(--hj-color-ink-800, #191e1b)"></circle>
   <g stroke="var(--hj-color-paper-100, #f2efe8)" stroke-width="2" stroke-linecap="round">
     <path d="M26 36v4"></path>
@@ -49,7 +53,7 @@ const { class: className } = Astro.props;
 
   <!-- rising card with upward-arrow cutout -->
   <g transform="rotate(-12 40 24)">
-    <rect x="29" y="7" width="22" height="30" rx="3.5" fill="url(#hj-card-grad)"></rect>
+    <rect x="29" y="7" width="22" height="30" rx="3.5" fill={`url(#${cardGrad})`}></rect>
     <path
       d="M40 27 L33.5 19.5 H37 V13 H43 V19.5 H46.5 Z"
       transform="rotate(180 40 20)"

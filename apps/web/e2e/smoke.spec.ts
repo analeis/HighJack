@@ -80,16 +80,33 @@ test.describe('key interactive elements', () => {
     await expect(preview).toContainText('"poker": true');
   });
 
-  test('hero CTAs point at real routes', async ({ page }) => {
+  test('hero CTAs point at the game and the rules', async ({ page }) => {
     await page.goto('/');
     // Check the destinations, not the wording. The copy is meant to change; a
-    // link that leads nowhere is the failure that matters.
+    // link that leads nowhere is the failure that matters. This used to query
+    // the header banner, so it could pass while every hero link was broken.
     const hrefs = await page
-      .getByRole('banner')
+      .locator('section[aria-labelledby="hero-title"]')
       .locator('a[href]')
       .evaluateAll((links) => links.map((a) => a.getAttribute('href')));
-    expect(hrefs).toContain('/game');
-    expect(hrefs).toContain('/features');
+    expect(hrefs).toContain('/rules');
+    expect(
+      hrefs.some((h) => h === '/game' || h?.startsWith('http://127.0.0.1:5173')),
+      `hero must offer the game, got ${hrefs.join(', ')}`,
+    ).toBe(true);
+  });
+
+  test('the configured /game launch reaches the real game lobby', async ({ page }) => {
+    // The certification build sets PUBLIC_GAME_URL to the game preview that
+    // Playwright also boots. This is the whole path a visitor takes, not a
+    // string comparison on a href.
+    await page.goto('/game/');
+    const play = page.getByRole('link', { name: 'Play HighJack' });
+    await expect(play).toHaveAttribute('href', 'http://127.0.0.1:5173');
+    await play.click();
+    await expect(page.getByRole('heading', { name: 'Open a private table' })).toBeVisible({
+      timeout: 20_000,
+    });
   });
 });
 

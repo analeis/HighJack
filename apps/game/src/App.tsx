@@ -21,8 +21,7 @@ import {
 import { ActionDock } from './components/ActionDock.tsx';
 import { Announcer } from './components/Announcer.tsx';
 import { BoardTextEquivalent, StageCanvas } from './components/BoardView.tsx';
-import { Lobby } from './components/Lobby.tsx';
-import { TableLobby } from './components/TableLobby.tsx';
+import { TableModal } from './components/TableModal.tsx';
 import { SidePanel } from './components/SidePanel.tsx';
 import { StatusBanner } from './components/StatusBanner.tsx';
 import { TopBar } from './components/TopBar.tsx';
@@ -255,48 +254,41 @@ export function App(): JSX.Element {
       <Announcer />
       <TopBar />
       <Show
-        when={gameStore.view()}
+        when={!gameStore.view() || gameStore.view()!.phase === 'lobby'}
         fallback={
-          <Lobby
-            name={displayName()}
-            setName={setName}
-            onEnter={enterMatch}
-            onJoin={joinExisting}
-            busy={entering()}
-            initialMatchId={pendingMatch()}
-          />
+          // The stage is the only element that grows; the dock stays a
+          // compact strip beneath it. Keeping the dock out of the
+          // absolutely-positioned stage area is what makes the mobile
+          // layout usable at all.
+          <>
+            <div
+              ref={(el) => (stageEl = el)}
+              tabIndex={-1}
+              aria-label="Match board and actions"
+              class="relative min-h-0 flex-1"
+            >
+              <StageCanvas ref={(el) => (canvasRef = el)} />
+              <BoardTextEquivalent />
+              <SidePanel state={gameStore.view()!} />
+              <StatusBanner />
+            </div>
+            <ActionDock state={gameStore.view()!} onAct={act} />
+          </>
         }
       >
-        {(view) => (
-          // The lobby is its own surface, not the board with different buttons:
-          // there is nothing to render on a table that has not started, and the
-          // members, invite and rules need room. The board returns for play.
-          <Show
-            when={view().phase === 'lobby'}
-            fallback={
-              // The stage is the only element that grows; the dock stays a
-              // compact strip beneath it. Keeping the dock out of the
-              // absolutely-positioned stage area is what makes the mobile
-              // layout usable at all.
-              <>
-                <div
-                  ref={(el) => (stageEl = el)}
-                  tabIndex={-1}
-                  aria-label="Match board and actions"
-                  class="relative min-h-0 flex-1"
-                >
-                  <StageCanvas ref={(el) => (canvasRef = el)} />
-                  <BoardTextEquivalent />
-                  <SidePanel state={view()} />
-                  <StatusBanner />
-                </div>
-                <ActionDock state={view()} onAct={act} />
-              </>
-            }
-          >
-            <TableLobby state={view()} onAct={act} pending={gameStore.pendingAction()} />
-          </Show>
-        )}
+        {/* One component for both states: the shell stays mounted while the
+            entry panel morphs into the table lobby. */}
+        <TableModal
+          name={displayName()}
+          setName={setName}
+          onEnter={enterMatch}
+          onJoin={joinExisting}
+          busy={entering()}
+          initialMatchId={pendingMatch()}
+          view={gameStore.view()}
+          onAct={act}
+          pending={gameStore.pendingAction()}
+        />
       </Show>
     </div>
   );

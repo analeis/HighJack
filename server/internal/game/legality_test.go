@@ -52,7 +52,18 @@ func TestLegalActionsMatchApply(t *testing.T) {
 		if me == nil {
 			t.Fatalf("no such actor %s", actor)
 		}
+		// A profile probe must actually differ or the engine rightly rejects it
+		// as a no-op; the rules probe uses the current config, which is always a
+		// legal (if not useful) host action in the lobby.
+		otherIcon := PlayerIcons[0]
+		if me.Icon == otherIcon {
+			otherIcon = PlayerIcons[1]
+		}
 		probes := append([]Action{PlayerReadyAction{Ready: !me.Ready}}, allActions...)
+		probes = append(probes,
+			PlayerProfileAction{Name: me.Name, Icon: otherIcon, Color: me.Color},
+			ConfigureMatchAction{Config: cfg},
+		)
 
 		// Probe each action against a clone, before applying the real one, so the
 		// advertised set and the engine's own acceptance must agree.
