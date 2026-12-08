@@ -24,15 +24,15 @@ Kubernetes and a separate realtime cluster are not deployed.
 
 No custom domains are attached yet. The platform-assigned names are used:
 
-| Surface     | URL                                           |
-| ----------- | --------------------------------------------- |
-| Website     | `https://<cloudflare-web-project>.pages.dev`  |
-| Game client | `https://<cloudflare-game-project>.pages.dev` |
-| Server      | `https://<render-service>.onrender.com`       |
+| Surface     | URL                                         |
+| ----------- | ------------------------------------------- |
+| Website     | `https://highjack-web.pages.dev`            |
+| Game client | `https://highjack-game.pages.dev`           |
+| Server      | `https://highjack-server-7bhq.onrender.com` |
 
-The `pages.dev` and `onrender.com` names are global, so the defaults
-(`highjack-web`, `highjack-game`, `highjack-server`) may need a suffix. Every
-name in this table is configurable without touching code:
+The `pages.dev` and `onrender.com` names are global, so Render suffixed the
+service name (`highjack-server-7bhq`). Every name in this table is
+configurable without touching code:
 
 | Value                   | Where it lives                                                                  |
 | ----------------------- | ------------------------------------------------------------------------------- |
@@ -90,8 +90,8 @@ matters later.
 ### 3. GitHub (`analeis/HighJack`)
 
 ```sh
-gh variable set HIGHJACK_SERVER_URL --body "https://<render-service>.onrender.com"
-gh variable set HIGHJACK_GAME_URL --body "https://<cloudflare-game-project>.pages.dev"
+gh variable set HIGHJACK_SERVER_URL --body "https://highjack-server-7bhq.onrender.com"
+gh variable set HIGHJACK_GAME_URL --body "https://highjack-game.pages.dev"
 gh variable set CLOUDFLARE_WEB_PROJECT --body "highjack-web"
 gh variable set CLOUDFLARE_GAME_PROJECT --body "highjack-game"
 
