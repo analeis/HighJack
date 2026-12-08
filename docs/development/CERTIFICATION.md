@@ -104,6 +104,6 @@ how the CI database step came to filter out the very tests it was meant to run.
 
 ## Current status
 
-- v0.2.26 targets **CERTIFIED** with all 19 gates passing on the exact tree the
+- v0.2.27 targets **CERTIFIED** with all 19 gates passing on the exact tree the
   report names. The database and browser gates use real SQLite files in CI
   and locally.

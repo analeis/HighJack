@@ -1,6 +1,6 @@
 {
   "name": "@highjack/protocol",
-  "version": "0.2.26",
+  "version": "0.2.27",
   "description": "HighJack client/server protocol contract: messages, actions, events, errors, versioning.",
   "license": "MIT",
   "type": "module",

@@ -13,6 +13,23 @@ interface Entry {
 // Changelog entries, newest first. Keep in sync with git tags.
 const entries: Entry[] = [
   {
+    version: '0.2.27',
+    date: '2026-12-08',
+    title: 'The game goes live',
+    status: 'released',
+    highlights: [
+      {
+        label: 'Deployed, not just built',
+        tone: 'gold',
+        items: [
+          'The website and the game client are published as separate static sites on Cloudflare Pages',
+          'The authoritative Go server runs on Render as a single instance, with match data in SQLite on a persistent disk',
+          'Deploys are started from GitHub Actions, so a release tag deploys the exact commit that was certified',
+        ],
+      },
+    ],
+  },
+  {
     version: '0.2.26',
     date: '2026-12-01',
     title: 'Simpler match storage',

@@ -1,0 +1,55 @@
+name: Deploy server
+
+# The Render service is created from render.yaml by the Blueprint flow; this
+# workflow only triggers a deploy of the exact commit the workflow runs on.
+# Render's own auto-deploy is disabled in render.yaml so there is exactly one
+# deploy per commit, not two racing ones.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-server-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # Pinned: a CLI upgrade should be a deliberate change in this file, not
+  # whatever the installer served that morning.
+  RENDER_CLI_VERSION: '2.40.0'
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Render CLI
+        run: |
+          set -euo pipefail
+          release="https://api.github.com/repos/render-oss/cli/releases/tags/v${RENDER_CLI_VERSION}"
+          curl -fsSL "$release" -o /tmp/render-release.json
+          asset=$(jq -r '.assets[] | select(.name | test("linux_amd64")) | .browser_download_url' /tmp/render-release.json | head -1)
+          test -n "$asset" || { echo "no linux_amd64 asset for Render CLI v${RENDER_CLI_VERSION}"; exit 1; }
+          curl -fsSL "$asset" -o /tmp/render.zip
+          unzip -q /tmp/render.zip -d /tmp/render
+          binary=$(find /tmp/render -type f \( -name 'cli*' -o -name 'render*' \) | head -1)
+          test -n "$binary" || binary=$(find /tmp/render -type f | head -1)
+          sudo install -m 0755 "$binary" /usr/local/bin/render
+          render --version
+
+      - name: Trigger deploy
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID }}
+        run: |
+          set -euo pipefail
+          render deploys create "$RENDER_SERVICE_ID" \
+            --commit "$GITHUB_SHA" \
+            --wait \
+            --confirm \
+            -o json | tee deploy.json

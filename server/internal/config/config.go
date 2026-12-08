@@ -72,7 +72,7 @@ type Config struct {
 // documented defaults.
 //
 //	HIGHJACK_ENV            development | production | test   (default development)
-//	HIGHJACK_ADDR           listen address                    (default :8080)
+//	HIGHJACK_ADDR           listen address                    (default :$PORT, else :8080)
 //	HIGHJACK_DATABASE_PATH  SQLite file path                  (default "" = disabled)
 //	HIGHJACK_LOG_LEVEL      debug|info|warn|error             (default info)
 func Load() (*Config, error) {
@@ -81,7 +81,7 @@ func Load() (*Config, error) {
 	}
 	cfg := &Config{
 		Env:               Env(getenv("HIGHJACK_ENV", string(EnvDevelopment))),
-		Addr:              getenv("HIGHJACK_ADDR", ":8080"),
+		Addr:              getenv("HIGHJACK_ADDR", defaultAddr()),
 		DatabasePath:      strings.TrimSpace(os.Getenv("HIGHJACK_DATABASE_PATH")),
 		LogLevel:          getenv("HIGHJACK_LOG_LEVEL", "info"),
 		ReadHeaderTimeout: 5 * time.Second,
@@ -168,6 +168,19 @@ func (c *Config) Validate() error {
 // DevMode reports whether non-production behavior (verbose errors, relaxed
 // CORS for local frontends) is allowed.
 func (c *Config) DevMode() bool { return c.Env != EnvProduction }
+
+// defaultAddr is the listen address when HIGHJACK_ADDR is unset.
+//
+// Render (and several other platforms) inject the port to bind as PORT and
+// expect the process to listen on every interface. Honouring it here means a
+// deployment needs no address configuration at all, while a developer running
+// the binary locally still gets the familiar :8080.
+func defaultAddr() string {
+	if port := strings.TrimSpace(os.Getenv("PORT")); port != "" {
+		return ":" + port
+	}
+	return ":8080"
+}
 
 func getenv(key, fallback string) string {
 	if v := strings.TrimSpace(os.Getenv(key)); v != "" {

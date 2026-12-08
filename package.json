@@ -1,6 +1,6 @@
 {
   "name": "highjack",
-  "version": "0.2.26",
+  "version": "0.2.27",
   "private": true,
   "description": "HighJack- a browser-first multiplayer board/economy game built around a configurable ruleset and deterministic simulation.",
   "license": "MIT",
@@ -38,7 +38,8 @@
     "@astrojs/compiler-rs": "^0.5.3",
     "bun-types": "1.4.4",
     "oxlint": "^1.94.0",
-    "typescript": "npm:@typescript/typescript6@^6.0.2"
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "wrangler": "^4.171.1"
   },
   "overrides": {
     "playwright-core": "^1.65.1"

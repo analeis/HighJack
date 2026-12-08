@@ -1,0 +1,47 @@
+name: Deploy game client
+
+# See deploy-web.yml for why this runs on tags and workflow_dispatch.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-game-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build game client
+        env:
+          # Baked into the bundle at build time: the client has to know which
+          # server it talks to before it can open a socket.
+          VITE_HIGHJACK_SERVER: ${{ vars.HIGHJACK_SERVER_URL }}
+        run: |
+          test -n "$VITE_HIGHJACK_SERVER" || {
+            echo "HIGHJACK_SERVER_URL is not set: add the deployed server URL as a repository variable."
+            exit 1
+          }
+          bun run build:game
+
+      - name: Publish to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PROJECT: ${{ vars.CLOUDFLARE_GAME_PROJECT || 'highjack-game' }}
+        run: bunx wrangler pages deploy apps/game/dist --project-name="$PROJECT" --branch=main

@@ -149,6 +149,34 @@ func TestLoadReadsTheCoreEnvironment(t *testing.T) {
 	}
 }
 
+// TestLoadUsesThePlatformPort covers deployment platforms that inject the
+// port to bind as PORT (Render does) instead of an explicit listen address.
+func TestLoadUsesThePlatformPort(t *testing.T) {
+	t.Setenv("HIGHJACK_ADDR", "")
+	t.Setenv("PORT", "10000")
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	if cfg.Addr != ":10000" {
+		t.Fatalf("Addr = %q, want :10000", cfg.Addr)
+	}
+}
+
+func TestLoadPrefersAnExplicitAddressOverThePlatformPort(t *testing.T) {
+	t.Setenv("HIGHJACK_ADDR", "127.0.0.1:9999")
+	t.Setenv("PORT", "10000")
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	if cfg.Addr != "127.0.0.1:9999" {
+		t.Fatalf("Addr = %q, want the explicit address", cfg.Addr)
+	}
+}
+
 func TestLoadRejectsAnUnknownEnvironment(t *testing.T) {
 	t.Setenv("HIGHJACK_ENV", "staging")
 	if _, err := Load(); err == nil {

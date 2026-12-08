@@ -1,0 +1,47 @@
+name: Deploy website
+
+# Deployment is a release step, not a branch side effect: a tag is cut from a
+# certified commit, so the artifact users get is the one the certification
+# report names. workflow_dispatch covers the first deploy before a tag exists.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-web-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build website
+        env:
+          # Inlined into the static output. Empty is a valid build: /game then
+          # shows local instructions instead of a dead link.
+          PUBLIC_GAME_URL: ${{ vars.HIGHJACK_GAME_URL }}
+        run: bun run build:web
+
+      - name: Publish to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # The pages.dev name is global, so the project name is a repository
+          # variable rather than a constant: `highjack-web` may already belong
+          # to someone else. The default matches infra/cloudflare/wrangler.toml.
+          PROJECT: ${{ vars.CLOUDFLARE_WEB_PROJECT || 'highjack-web' }}
+        run: bunx wrangler pages deploy apps/web/dist --project-name="$PROJECT" --branch=main

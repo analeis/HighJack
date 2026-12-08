@@ -1,6 +1,6 @@
 # HighJack Architecture Overview
 
-> Status: v0.2.26. This document describes what exists today.
+> Status: v0.2.27. This document describes what exists today.
 > Future architecture is labeled explicitly as such.
 
 ## The core idea
@@ -42,21 +42,27 @@ highjack/
 ## System boundaries
 
 ```
-                    Cloudflare (edge)
-                         │
-                 ┌───────┴────────┐
-                 │                │
-             Website          API / WebSocket
-          (static pages)           │
-                              Go server (modular monolith)
-                                   │
-                          ┌────────┴────────┐
-                          │                 │
-                     SQLite file       Redis (future — not deployed)
+        Cloudflare Pages          Cloudflare Pages
+        website (static)          game client (static)
+               │                         │
+               └────────────┬────────────┘
+                            │ HTTPS / WSS
+                            ▼
+                     Render web service
+                   Go server (one instance)
+                            │
+                   ┌────────┴────────┐
+                   │                 │
+              SQLite file       Redis (future — not deployed)
+         (persistent disk /data)
 ```
 
-- Website and backend deploy independently.
-- The server never serves the website; the website never embeds server state.
+- The two frontends and the backend deploy independently; the frontends are
+  static, the server is the only stateful surface.
+- The server never serves the frontends; the frontends never embed server
+  state beyond the compiled-in server address.
+- Exactly one server instance runs against one database (settled topology,
+  v0.2.25). See [infra/deployment/README.md](../../infra/deployment/README.md).
 
 ## Key decisions (and why)
 

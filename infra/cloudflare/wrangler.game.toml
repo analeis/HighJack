@@ -1,0 +1,13 @@
+# Cloudflare Pages configuration for the HighJack game client.
+#
+# The client is a static Vite build. The server address is compiled into the
+# bundle at build time (VITE_HIGHJACK_SERVER), so the same output cannot be
+# reused across environments.
+#
+#   bunx wrangler pages deploy apps/game/dist --project-name=highjack-game
+#
+# `pages_build_output_dir` is resolved relative to this file.
+
+name = "highjack-game"
+pages_build_output_dir = "../../apps/game/dist"
+compatibility_date = "2026-08-01"

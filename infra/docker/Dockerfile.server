@@ -13,8 +13,13 @@
 # ---- build stage ------------------------------------------------------------
 FROM golang:1.26-alpine AS build
 
-ARG VERSION=dev
-ARG COMMIT=unknown
+# Build metadata. CI passes these explicitly; on a platform that builds the
+# image itself (Render injects service env vars as Docker build args), the
+# version falls back to the repository's VERSION file and the commit to
+# RENDER_GIT_COMMIT, so a deployed binary can still identify its own tree.
+ARG VERSION=""
+ARG COMMIT=""
+ARG RENDER_GIT_COMMIT=""
 
 WORKDIR /src
 
@@ -22,9 +27,13 @@ WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 
+COPY VERSION ./
 COPY server ./server
-RUN CGO_ENABLED=0 GOOS=linux go build -trimpath \
-    -ldflags "-s -w -X github.com/analeis/highjack/server/internal/version.Version=${VERSION} -X github.com/analeis/highjack/server/internal/version.Commit=${COMMIT}" \
+RUN set -eu; \
+    version="${VERSION:-$(tr -d '[:space:]' < VERSION)}"; \
+    commit="${COMMIT:-${RENDER_GIT_COMMIT:-unknown}}"; \
+    CGO_ENABLED=0 GOOS=linux go build -trimpath \
+    -ldflags "-s -w -X github.com/analeis/highjack/server/internal/version.Version=${version} -X github.com/analeis/highjack/server/internal/version.Commit=${commit}" \
     -o /out/highjack-server ./server/cmd/highjack
 
 # Migrations travel with the image so the server can apply them wherever

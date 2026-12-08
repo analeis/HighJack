@@ -3,99 +3,152 @@
 ## Target architecture
 
 ```
-                    Cloudflare
-                         │
-                 ┌───────┴───────┐
-                 │               │
-              Website          API/WS
-            (Pages, static)        │
-                              Go server
-                            (container)
-                                  │
-                          ┌───────┴───────┐
-                          │               │
-                     SQLite file    Redis (future — not deployed)
+            Cloudflare Pages                 Cloudflare Pages
+            website (static)                 game client (static)
+                   │                               │
+                   └───────────────┬───────────────┘
+                                   │  HTTPS / WSS
+                                   ▼
+                            Render web service
+                          Go server (single instance)
+                                   │
+                            SQLite file on a
+                            persistent disk (/data)
 ```
 
-Website and backend deploy and scale independently.
+The two frontends are static and deploy independently of the server. The
+server is the only stateful surface: one instance, one SQLite file. Redis,
+Kubernetes and a separate realtime cluster are not deployed.
 
-## Website — Cloudflare Pages
+## Natural URLs
 
-- Configuration: `infra/cloudflare/wrangler.toml`
-- Build: `bun run --filter='@highjack/web' build` from the repository root
-  (workspace resolution requires the root as build root).
-- Output: `apps/web/dist` — fully static; no server-side runtime needed.
-- Setup:
-  1. Create a Pages project connected to this repository, or use
-     `bunx wrangler pages deploy apps/web/dist`.
-  2. Set production domain + custom domains in the dashboard.
-  3. No secrets are required: the website is static and talks to the game
-     server over its public address.
+No custom domains are attached yet. The platform-assigned names are used:
 
-## Backend — container
+| Surface     | URL                                           |
+| ----------- | --------------------------------------------- |
+| Website     | `https://<cloudflare-web-project>.pages.dev`  |
+| Game client | `https://<cloudflare-game-project>.pages.dev` |
+| Server      | `https://<render-service>.onrender.com`       |
 
-- Image definition: `infra/docker/Dockerfile.server` (multi-stage,
-  non-root, healthcheck on `/health`, STOPSIGNAL SIGTERM for graceful
-  shutdown).
-- Build:
+The `pages.dev` and `onrender.com` names are global, so the defaults
+(`highjack-web`, `highjack-game`, `highjack-server`) may need a suffix. Every
+name in this table is configurable without touching code:
 
-  ```sh
-  docker build -f infra/docker/Dockerfile.server \
-    --build-arg VERSION="$(cat VERSION)" \
-    --build-arg COMMIT="$(git rev-parse --short HEAD)" \
-    -t highjack-server .
-  ```
+| Value                   | Where it lives                                                                  |
+| ----------------------- | ------------------------------------------------------------------------------- |
+| Web/game project names  | GitHub repository variables `CLOUDFLARE_WEB_PROJECT`, `CLOUDFLARE_GAME_PROJECT` |
+| Game client URL         | GitHub repository variable `HIGHJACK_GAME_URL`                                  |
+| Server URL              | GitHub repository variable `HIGHJACK_SERVER_URL`                                |
+| Server service id       | GitHub secret `RENDER_SERVICE_ID`                                               |
+| Allowed browser origins | `HIGHJACK_ALLOWED_ORIGINS` in the Render dashboard                              |
 
-  The version comes from the repository's `VERSION` file, which is the single
-  source of truth: the workspace manifests, the game client's build, the
-  server binary's `/version` endpoint, and the release tag are all checked
-  against it.
+## Configuration matrix
 
-- Run:
+| Where          | Variable                                           | Purpose                                           |
+| -------------- | -------------------------------------------------- | ------------------------------------------------- |
+| Website build  | `PUBLIC_GAME_URL` (GitHub var `HIGHJACK_GAME_URL`) | Link from `/game` to the deployed client          |
+| Game build     | `VITE_HIGHJACK_SERVER`                             | Server origin compiled into the client            |
+| Server runtime | `HIGHJACK_ENV=production`                          | Strict origin checking, JSON errors               |
+| Server runtime | `HIGHJACK_DATABASE_PATH=/data/highjack.sqlite`     | SQLite file on the disk                           |
+| Server runtime | `HIGHJACK_MIGRATIONS_DIR=/migrations`              | Migrations shipped in the image                   |
+| Server runtime | `HIGHJACK_ALLOWED_ORIGINS`                         | Exact web + game origins, comma-separated         |
+| Server runtime | `PORT` (injected by Render)                        | The server binds it when `HIGHJACK_ADDR` is unset |
 
-  ```sh
-  docker run -p 8080:8080 \
-    -e HIGHJACK_ENV=production \
-    -e HIGHJACK_ALLOWED_ORIGINS=https://your-site.example \
-    highjack-server
-  ```
+## One-time setup
 
-  `HIGHJACK_ALLOWED_ORIGINS` is not optional in production. Outside production
-  the origin check is relaxed; in production an unset allow-list means no
-  browser origin is admitted at all, and the server says so in its log at
-  startup.
+These steps need account access. Nothing here is automated by the repository.
 
-## One instance, on purpose
+### 1. Cloudflare (account: justanaleis@gmail.com)
 
-Run exactly one backend instance per deployment. This is a **settled topology
-decision** (v0.2.25), not a temporary workaround: one database is never shared
-by more than one HighJack server process.
+```sh
+bunx wrangler login
+bunx wrangler pages project create highjack-web --production-branch main
+bunx wrangler pages project create highjack-game --production-branch main
+bunx wrangler whoami                             # prints the account id
+```
 
-The runtime marks every match left active by a previous process as
-`interrupted` at boot, and that statement has **no instance or lease scoping**.
-With a single instance this is exactly the desired restart policy — a fresh
-process cannot inherit a live match from a previous one, so all pre-boot
-matches are terminal. With two instances sharing one database it would be
-wrong, which is why that configuration is not supported.
+Create an API token with **Account → Cloudflare Pages → Edit** in the
+Cloudflare dashboard. The account id is shown in the dashboard sidebar.
 
-RSK-1 in `docs/audit/V0_2_5_PATCHWORK.md` was resolved by accepting this
-topology, not by adding lease scoping. The same document records PRS-3, the
-per-match lock held across the database commit, which is correct for one
-instance and bounded at five seconds.
+### 2. Render (same email, GitHub connected to `analeis/HighJack`)
 
-To serve more load, put the single instance behind a load balancer or give each
-deployment its own database. Do not run two instances against one database.
+1. Create a Blueprint from this repository. Render reads `render.yaml` and
+   creates one Docker web service, a 1 GB disk at `/data`, and the environment
+   variables it declares.
+2. Set `HIGHJACK_ALLOWED_ORIGINS` in the service dashboard once the two
+   `pages.dev` origins exist, for example:
+   `https://highjack-web.pages.dev,https://highjack-game.pages.dev`.
+3. Copy the service id (`srv-…`) from the dashboard.
+4. Create an API key under Account Settings → API Keys.
 
-## SQLite
+The Starter plan is required: free web services cannot attach a disk, and an
+ephemeral filesystem loses the SQLite file on every restart.
 
-For persistent storage, point `HIGHJACK_DATABASE_PATH` at a file on a durable
-volume writable by the container user, and set `HIGHJACK_MIGRATIONS_DIR=/migrations`.
-The example above runs without persistence. See the
-[cutover instructions](../../docs/development/SETUP.md#migrations) for existing
-PostgreSQL data.
+### 3. GitHub (`analeis/HighJack`)
 
-## Not deployed
+```sh
+gh variable set HIGHJACK_SERVER_URL --body "https://<render-service>.onrender.com"
+gh variable set HIGHJACK_GAME_URL --body "https://<cloudflare-game-project>.pages.dev"
+gh variable set CLOUDFLARE_WEB_PROJECT --body "highjack-web"
+gh variable set CLOUDFLARE_GAME_PROJECT --body "highjack-game"
 
-Redis, Kubernetes, service mesh, separate realtime cluster. The server is a
-single stateful-ish process by design until gameplay requires more; premature
-infrastructure is an explicit non-goal for v0.2.
+gh secret set CLOUDFLARE_API_TOKEN
+gh secret set CLOUDFLARE_ACCOUNT_ID
+gh secret set RENDER_API_KEY
+gh secret set RENDER_SERVICE_ID
+```
+
+Create a `production` environment (Settings → Environments) if you want a
+deployment approval gate. The three workflows use it.
+
+## Deploying
+
+The workflows are `.github/workflows/deploy-web.yml`, `deploy-game.yml` and
+`deploy-server.yml`. Each runs on a `v*` tag push or manually from the Actions
+tab.
+
+Order for a first deploy:
+
+1. **Deploy server** → note its `onrender.com` URL.
+2. Set `HIGHJACK_SERVER_URL` and deploy the **game client** → note its
+   `pages.dev` URL.
+3. Set `HIGHJACK_GAME_URL` and `HIGHJACK_ALLOWED_ORIGINS` (the two Pages
+   origins, on Render).
+4. Deploy the **website**.
+
+A tag deploy is the normal path: the tag points at a certified commit, so the
+artifact is the one the report names. `workflow_dispatch` exists for the first
+deploy, before a tag has been pushed.
+
+## Operational notes
+
+- **One instance, always.** The boot sweep marks prior matches interrupted
+  without instance scoping; a second server against the same disk is
+  unsupported. Do not scale the Render service.
+- **Disk.** SQLite lives at `/data/highjack.sqlite`. A deploy restarts the
+  service (a disk disables zero-downtime deploys), so live in-memory matches
+  end; the disk itself survives. The container runs as a non-root user, so the
+  mount must be writable by it; a startup error opening the database is an
+  ownership problem, not a migration problem.
+- **Backups.** The disk is a single copy. Snapshot it from the Render dashboard
+  before upgrades, and treat a periodic `sqlite3 .backup` export as future
+  work if match history matters.
+- **CORS.** In production an unset allow-list admits no browser origin. Set
+  both the website and game origins exactly (`scheme://host`, no path).
+- **Rollback.** Cloudflare keeps previous deployments per project; Render keeps
+  deploy history. Roll each surface back independently.
+
+## Local checks
+
+```sh
+bun run build:web
+bun run build:game
+docker build -f infra/docker/Dockerfile.server \
+  --build-arg VERSION="$(cat VERSION)" \
+  --build-arg COMMIT="$(git rev-parse --short HEAD)" \
+  -t highjack-server .
+```
+
+The Cloudflare configs are `infra/cloudflare/wrangler.toml` (website) and
+`infra/cloudflare/wrangler.game.toml` (game client). The Render service is
+defined by `render.yaml` at the repository root.

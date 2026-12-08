@@ -1,0 +1,41 @@
+# Render Blueprint for the HighJack game server.
+#
+# One web service, one instance, one SQLite file on a persistent disk. That is
+# the settled topology (v0.2.25): the boot-time sweep marks every match left
+# active by a previous process as interrupted, and it has no instance or lease
+# scoping, so two instances against one database are never correct.
+#
+# The service is created once from this file in the Render dashboard. After
+# that, deploys come from .github/workflows/deploy-server.yml; autoDeploy is
+# off so a push cannot race the workflow.
+#
+# The onrender.com hostname is global, so `highjack-server` may be taken. If
+# Render assigns a different name, use that URL for HIGHJACK_SERVER_URL and for
+# HIGHJACK_ALLOWED_ORIGINS on the client side.
+services:
+  - type: web
+    name: highjack-server
+    runtime: docker
+    plan: starter
+    region: oregon
+    dockerfilePath: ./infra/docker/Dockerfile.server
+    dockerContext: .
+    healthCheckPath: /ready
+    autoDeploy: false
+    disk:
+      name: highjack-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: HIGHJACK_ENV
+        value: production
+      - key: HIGHJACK_DATABASE_PATH
+        value: /data/highjack.sqlite
+      - key: HIGHJACK_MIGRATIONS_DIR
+        value: /migrations
+      # Set in the Render dashboard once the two Cloudflare Pages origins
+      # exist. It is not a secret, but it is deployment-specific and cannot be
+      # known from the repository. Leaving it unset in production admits no
+      # browser origin at all, which is the honest failure.
+      - key: HIGHJACK_ALLOWED_ORIGINS
+        sync: false

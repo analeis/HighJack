@@ -48,7 +48,12 @@ const REQUIRED_PATHS = [
   'docs/development/CERTIFICATION.md',
   'infra/docker/Dockerfile.server',
   'infra/cloudflare/wrangler.toml',
+  'infra/cloudflare/wrangler.game.toml',
+  'render.yaml',
   '.github/workflows/ci.yml',
+  '.github/workflows/deploy-web.yml',
+  '.github/workflows/deploy-game.yml',
+  '.github/workflows/deploy-server.yml',
   'assets/PROVENANCE.md',
 ];
 for (const p of REQUIRED_PATHS) {
